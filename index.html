@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a2f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Οι Κουλτουριάρες — Theatre Stats</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b21;
+      --card-hover: #21252d;
+      --header: #2d5a3c;
+      --accent: #4ade80;
+      --accent-soft: rgba(74, 222, 128, 0.15);
+      --gold: #fbbf24;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2a2f3a;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 85px;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, #275135, #1b3b26);
+      padding: 16px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .topbar .subtitle {
+      font-size: 0.78rem;
+      color: #bbf7d0;
+      margin-top: 2px;
+    }
+
+    .btn-add-top {
+      background: #ffffff;
+      color: #1b3b26;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      padding: 12px 14px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Search & Filter Bar */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-bar input, .search-bar select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+
+    .search-bar input {
+      flex: 1;
+    }
+
+    /* Date Group Header (BG Stats style) */
+    .date-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 10px 4px 5px;
+      border-bottom: 1px solid var(--border);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* Play / Show Card */
+    .show-card {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 10px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .show-card:hover {
+      background: var(--card-hover);
+    }
+
+    .show-poster {
+      width: 52px;
+      height: 70px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #252a34;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .show-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .show-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin: 0 0 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .show-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .show-companions {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .show-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stars-badge {
+      color: var(--gold);
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+    }
+
+    .chevron {
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .emoji {
+      font-size: 3rem;
+      margin-bottom: 10px;
+    }
+
+    /* Stats Overview */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .section-card h3 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      color: #e5e7eb;
+    }
+
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .rank-row:last-child {
+      border-bottom: none;
+    }
+
+    .rank-count {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Wrapped Card Generator */
+    .wrapped-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .wrapped-controls select, .btn-primary, .btn-secondary, .btn-danger {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      border: none;
+      cursor: pointer;
+    }
+
+    .wrapped-controls select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #062814;
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    #wrappedCanvas {
+      width: 100%;
+      max-width: 420px;
+      display: block;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #14171d;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+      z-index: 60;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 12px;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-btn span.icon {
+      font-size: 1.25rem;
+    }
+
+    /* Modal Form */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 100;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: block;
+    }
+
+    .modal-content {
+      background: #181b21;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 540px;
+      margin: 0 auto 30px;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="date"],
+    .form-group input[type="url"],
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: #101318;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .title-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-more {
+      background: #252a34;
+      color: #60a5fa;
+      border: 1px solid #374151;
+      border-radius: 9px;
+      padding: 0 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Star Rating Input */
+    .star-picker {
+      display: flex;
+      gap: 8px;
+      font-size: 1.7rem;
+      cursor: pointer;
+    }
+
+    .star-picker span {
+      color: #374151;
+      transition: color 0.1s;
+    }
+
+    .star-picker span.active {
+      color: var(--gold);
+    }
+
+    /* Companion Chips */
+    .chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      background: #252a34;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .add-companion-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .poster-preview {
+      width: 80px;
+      height: 108px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      display: none;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div>
+      <h1>🎭 Οι Κουλτουριάρες</h1>
+      <div class="subtitle" id="totalCounter">0 παραστάσεις</div>
+    </div>
+    <button class="btn-add-top" onclick="openModal()">+ Νέα</button>
+  </header>
+
+  <!-- VIEW 1: All Shows (Plays) -->
+  <main id="view-shows" class="view active">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Αναζήτηση παράστασης, θεάτρου, παρέας..." oninput="renderShows()" />
+      <select id="yearFilter" onchange="renderShows()">
+        <option value="ALL">Όλα τα έτη</option>
+      </select>
+    </div>
+    <div id="showsList"></div>
+  </main>
+
+  <!-- VIEW 2: Overview Stats -->
+  <main id="view-stats" class="view">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="section-card">
+      <h3>👯‍♀️ Παρέα (Με ποιες πήγα)</h3>
+      <div id="companionsStats"></div>
+    </div>
+    <div class="section-card">
+      <h3>🏛️ Αγαπημένα Θέατρα</h3>
+      <div id="theatresStats"></div>
+    </div>
+    <div class="section-card">
+      <h3>🎬 Σκηνοθέτες</h3>
+      <div id="directorsStats"></div>
+    </div>
+    <div class="section-card">
+      <h3>💾 Αντίγραφο Ασφαλείας (Backup)</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-top:0;">
+        Τα δεδομένα αποθηκεύονται τοπικά στο κινητό σου. Κάνε εξαγωγή για ασφάλεια.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-secondary" style="flex:1;" onclick="exportData()">⬇️ Εξαγωγή (JSON)</button>
+        <label class="btn-secondary" style="flex:1; text-align:center;">
+          ⬆️ Εισαγωγή
+          <input type="file" accept=".json" style="display:none;" onchange="importData(event)" />
+        </label>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 3: Annual Wrapped Card -->
+  <main id="view-wrapped" class="view">
+    <div class="wrapped-controls">
+      <select id="wrappedYear" onchange="generateWrapped()"></select>
+      <button class="btn-primary" onclick="downloadWrapped()">📸 Αποθήκευση Εικόνας</button>
+    </div>
+    <canvas id="wrappedCanvas" width="900" height="1350"></canvas>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchView('shows', this)">
+      <span class="icon">🎟️</span>
+      <span>Παραστάσεις</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('stats', this)">
+      <span class="icon">📊</span>
+      <span>Στατιστικά</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('wrapped', this)">
+      <span class="icon">✨</span>
+      <span>Wrapped</span>
+    </button>
+  </nav>
+
+  <!-- Add/Edit Modal -->
+  <div class="modal-backdrop" id="showModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Νέα Παράσταση</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+
+      <input type="hidden" id="showId" />
+
+      <div class="form-group">
+        <label>Τίτλος Παράστασης</label>
+        <div class="title-row">
+          <input type="text" id="fTitle" placeholder="π.χ. Ο Θάνατος του Εμποράκου" />
+          <button type="button" class="btn-more" onclick="searchMoreCom()" title="Αναζήτηση στο more.com">🔍 more.com</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Ημερομηνία</label>
+        <input type="date" id="fDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Αφίσα (Φωτογραφία από κινητό ή Link εικόνας)</label>
+        <input type="file" id="fPosterFile" accept="image/*" onchange="handlePosterUpload(event)" style="margin-bottom:6px; font-size:0.85rem;" />
+        <input type="url" id="fPosterUrl" placeholder="Ή επικόλληση URL αφίσας (https://...)" oninput="previewPosterUrl()" />
+        <img id="posterPreview" class="poster-preview" alt="Προεπισκόπηση" />
+      </div>
+
+      <div class="form-group">
+        <label>Θέατρο / Σκηνή</label>
+        <input type="text" id="fTheatre" list="theatreList" placeholder="π.χ. Θέατρο Χορν" />
+        <datalist id="theatreList"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label>Σκηνοθέτης</label>
+        <input type="text" id="fDirector" list="directorList" placeholder="π.χ. Γιώργος Νανούρης" />
+        <datalist id="directorList"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label>Είδος (προαιρετικό — βοηθά στα στατιστικά)</label>
+        <select id="fGenre">
+          <option value="">— Χωρίς επιλογή —</option>
+          <option value="Δράμα">Δράμα</option>
+          <option value="Κωμωδία">Κωμωδία</option>
+          <option value="Μιούζικαλ / Μουσικό">Μιούζικαλ / Μουσικό</option>
+          <option value="Θρίλερ / Μυστηρίου">Θρίλερ / Μυστηρίου</option>
+          <option value="Μονόλογος">Μονόλογος</option>
+          <option value="Κλασικό / Αρχαίο">Κλασικό / Αρχαίο</option>
+          <option value="Άλλο">Άλλο</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Με ποιους πήγα</label>
+        <div class="chips-container" id="companionChips"></div>
+        <div class="add-companion-row">
+          <input type="text" id="newCompanionInput" placeholder="Προσθήκη ονόματος (π.χ. Μαρία)" />
+          <button type="button" class="btn-secondary" onclick="addNewCompanion()">+ Προσθήκη</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Βαθμολογία (στα 5)</label>
+        <div class="star-picker" id="starPicker">
+          <span data-val="1" onclick="setRating(1)">★</span>
+          <span data-val="2" onclick="setRating(2)">★</span>
+          <span data-val="3" onclick="setRating(3)">★</span>
+          <span data-val="4" onclick="setRating(4)">★</span>
+          <span data-val="5" onclick="setRating(5)">★</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Link Παράστασης (π.χ. σελίδα στο more.com)</label>
+        <input type="url" id="fLink" placeholder="https://www.more.com/gr-el/tickets/theatre/..." />
+      </div>
+
+      <div class="form-group">
+        <label>Σχόλια / Εντυπώσεις</label>
+        <textarea id="fNotes" rows="3" placeholder="Τι μας άρεσε, ποιος έπαιζε τέλεια..."></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-danger" id="btnDelete" style="display:none;" onclick="deleteShow()">🗑️ Διαγραφή</button>
+        <button type="button" class="btn-primary" onclick="saveShow()">💾 Αποθήκευση</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'koultouriares_shows_v1';
+    const COMPANIONS_KEY = 'koultouriares_companions_v1';
+
+    let shows = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let savedCompanions = JSON.parse(localStorage.getItem(COMPANIONS_KEY) || '["Σόλο"]');
+    let currentRating = 0;
+    let selectedCompanions = [];
+    let currentPosterBase64 = '';
+
+    // Initialize
+    function init() {
+      populateYearFilters();
+      renderShows();
+      updateDatalists();
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(shows));
+      localStorage.setItem(COMPANIONS_KEY, JSON.stringify(savedCompanions));
+      populateYearFilters();
+      updateDatalists();
+    }
+
+    function switchView(viewName, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      btn.classList.add('active');
+
+      if (viewName === 'stats') renderStats();
+      if (viewName === 'wrapped') generateWrapped();
+    }
+
+    function populateYearFilters() {
+      const years = new Set([new Date().getFullYear().toString()]);
+      shows.forEach(s => {
+        if (s.date) years.add(s.date.slice(0, 4));
+      });
+      const sortedYears = Array.from(years).sort((a, b) => b - a);
+
+      const yf = document.getElementById('yearFilter');
+      const currentYf = yf.value;
+      yf.innerHTML = '<option value="ALL">Όλα τα έτη</option>' +
+        sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (sortedYears.includes(currentYf)) yf.value = currentYf;
+
+      const wy = document.getElementById('wrappedYear');
+      const currentWy = wy.value;
+      wy.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (sortedYears.includes(currentWy)) wy.value = currentWy;
+    }
+
+    function updateDatalists() {
+      const theatres = [...new Set(shows.map(s => s.theatre).filter(Boolean))];
+      const directors = [...new Set(shows.map(s => s.director).filter(Boolean))];
+
+      document.getElementById('theatreList').innerHTML = theatres.map(t => `<option value="${escapeHtml(t)}">`).join('');
+      document.getElementById('directorList').innerHTML = directors.map(d => `<option value="${escapeHtml(d)}">`).join('');
+    }
+
+    function renderShows() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const year = document.getElementById('yearFilter').value;
+
+      let filtered = shows.filter(s => {
+        if (year !== 'ALL' && (!s.date || !s.date.startsWith(year))) return false;
+        if (!query) return true;
+        const hay = `${s.title} ${s.theatre} ${s.director} ${(s.companions || []).join(' ')} ${s.notes}`.toLowerCase();
+        return hay.includes(query);
+      });
+
+      // Sort newest first
+      filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('totalCounter').textContent =
+        `${shows.length} ${shows.length === 1 ? 'παράσταση' : 'παραστάσεις'}`;
+
+      const container = document.getElementById('showsList');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="emoji">🎭</div>
+            <div>Δεν βρέθηκαν παραστάσεις ακόμα.<br>Πάτα <strong>+ Νέα</strong> πάνω δεξιά για να ξεκινήσεις!</div>
+          </div>`;
+        return;
+      }
+
+      let html = '';
+      let lastDateLabel = '';
+
+      filtered.forEach(s => {
+        const dateLabel = s.date ? formatDateGreek(s.date) : 'Χωρίς ημερομηνία';
+        if (dateLabel !== lastDateLabel) {
+          html += `<div class="date-header"><span>${dateLabel}</span></div>`;
+          lastDateLabel = dateLabel;
+        }
+
+        const posterHtml = s.poster
+          ? `<img src="${s.poster}" class="show-poster" alt="" />`
+          : `<div class="show-poster">🎭</div>`;
+
+        const metaParts = [s.theatre, s.director].filter(Boolean);
+        const metaText = metaParts.length ? metaParts.join(' • ') : '—';
+
+        const compText = (s.companions && s.companions.length)
+          ? '👯‍♀️ ' + s.companions.join(', ')
+          : '';
+
+        const starsText = s.rating ? '★'.repeat(s.rating) + '☆'.repeat(5 - s.rating) : '';
+
+        html += `
+          <div class="show-card" onclick="openModal('${s.id}')">
+            ${posterHtml}
+            <div class="show-info">
+              <div class="show-title">${escapeHtml(s.title || 'Χωρίς τίτλο')}</div>
+              <div class="show-meta">${escapeHtml(metaText)}</div>
+              ${compText ? `<div class="show-companions">${escapeHtml(compText)}</div>` : ''}
+            </div>
+            <div class="show-right">
+              ${starsText ? `<div class="stars-badge">${starsText}</div>` : ''}
+              <span class="chevron">›</span>
+            </div>
+          </div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function formatDateGreek(isoDate) {
+      const [y, m, d] = isoDate.split('-');
+      const months = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου',
+                      'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'];
+      return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    // Modal & Form Logic
+    function openModal(id = null) {
+      document.getElementById('showModal').classList.add('open');
+      document.getElementById('fPosterFile').value = '';
+
+      if (id) {
+        const s = shows.find(x => x.id === id);
+        document.getElementById('modalTitle').textContent = 'Επεξεργασία Παράστασης';
+        document.getElementById('showId').value = s.id;
+        document.getElementById('fTitle').value = s.title || '';
+        document.getElementById('fDate').value = s.date || '';
+        document.getElementById('fTheatre').value = s.theatre || '';
+        document.getElementById('fDirector').value = s.director || '';
+        document.getElementById('fGenre').value = s.genre || '';
+        document.getElementById('fLink').value = s.link || '';
+        document.getElementById('fNotes').value = s.notes || '';
+        currentRating = s.rating || 0;
+        selectedCompanions = [...(s.companions || [])];
+        currentPosterBase64 = s.poster || '';
+
+        if (s.poster && s.poster.startsWith('http')) {
+          document.getElementById('fPosterUrl').value = s.poster;
+        } else {
+          document.getElementById('fPosterUrl').value = '';
+        }
+
+        updatePosterPreview(s.poster);
+        document.getElementById('btnDelete').style.display = 'block';
+      } else {
+        document.getElementById('modalTitle').textContent = 'Νέα Παράσταση';
+        document.getElementById('showId').value = '';
+        document.getElementById('fTitle').value = '';
+        document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('fTheatre').value = '';
+        document.getElementById('fDirector').value = '';
+        document.getElementById('fGenre').value = '';
+        document.getElementById('fPosterUrl').value = '';
+        document.getElementById('fLink').value = '';
+        document.getElementById('fNotes').value = '';
+        currentRating = 0;
+        selectedCompanions = [];
+        currentPosterBase64 = '';
+        updatePosterPreview('');
+        document.getElementById('btnDelete').style.display = 'none';
+      }
+
+      renderStarPicker();
+      renderCompanionChips();
+    }
+
+    function closeModal() {
+      document.getElementById('showModal').classList.remove('open');
+    }
+
+    function setRating(val) {
+      currentRating = (currentRating === val) ? 0 : val;
+      renderStarPicker();
+    }
+
+    function renderStarPicker() {
+      document.querySelectorAll('#starPicker span').forEach(star => {
+        const val = parseInt(star.dataset.val, 10);
+        star.classList.toggle('active', val <= currentRating);
+      });
+    }
+
+    function renderCompanionChips() {
+      const container = document.getElementById('companionChips');
+      container.innerHTML = savedCompanions.map(name => {
+        const isSel = selectedCompanions.includes(name);
+        return `<div class="chip ${isSel ? 'selected' : ''}" onclick="toggleCompanion('${escapeHtml(name)}')">${escapeHtml(name)}</div>`;
+      }).join('');
+    }
+
+    function toggleCompanion(name) {
+      if (selectedCompanions.includes(name)) {
+        selectedCompanions = selectedCompanions.filter(n => n !== name);
+      } else {
+        selectedCompanions.push(name);
+      }
+      renderCompanionChips();
+    }
+
+    function addNewCompanion() {
+      const input = document.getElementById('newCompanionInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!savedCompanions.includes(name)) savedCompanions.push(name);
+      if (!selectedCompanions.includes(name)) selectedCompanions.push(name);
+      input.value = '';
+      renderCompanionChips();
+    }
+
+    function searchMoreCom() {
+      const q = document.getElementById('fTitle').value.trim();
+      const url = q
+        ? `https://www.more.com/gr-el/tickets/theatre/?q=${encodeURIComponent(q)}`
+        : `https://www.more.com/gr-el/tickets/theatre/`;
+      window.open(url, '_blank');
+    }
+
+    function handlePosterUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // Compress poster to max 320px width to save localStorage space
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, 320 / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentPosterBase64 = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('fPosterUrl').value = '';
+          updatePosterPreview(currentPosterBase64);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewPosterUrl() {
+      const url = document.getElementById('fPosterUrl').value.trim();
+      currentPosterBase64 = url;
+      updatePosterPreview(url);
+    }
+
+    function updatePosterPreview(src) {
+      const prev = document.getElementById('posterPreview');
+      if (src) {
+        prev.src = src;
+        prev.style.display = 'block';
+      } else {
+        prev.style.display = 'none';
+      }
+    }
+
+    function saveShow() {
+      const id = document.getElementById('showId').value;
+      const title = document.getElementById('fTitle').value.trim() || 'Χωρίς τίτλο';
+      const urlVal = document.getElementById('fPosterUrl').value.trim();
+      const poster = urlVal || currentPosterBase64 || '';
+
+      const item = {
+        id: id || Date.now().toString(),
+        title,
+        date: document.getElementById('fDate').value,
+        poster,
+        theatre: document.getElementById('fTheatre').value.trim(),
+        director: document.getElementById('fDirector').value.trim(),
+        genre: document.getElementById('fGenre').value,
+        companions: selectedCompanions,
+        rating: currentRating,
+        link: document.getElementById('fLink').value.trim(),
+        notes: document.getElementById('fNotes').value.trim()
+      };
+
+      if (id) {
+        const idx = shows.findIndex(x => x.id === id);
+        if (idx !== -1) shows[idx] = item;
+      } else {
+        shows.push(item);
+      }
+
+      saveToStorage();
+      renderShows();
+      closeModal();
+    }
+
+    function deleteShow() {
+      const id = document.getElementById('showId').value;
+      if (!id) return;
+      if (confirm('Σίγουρα θες να διαγράψεις αυτή την παράσταση;')) {
+        shows = shows.filter(x => x.id !== id);
+        saveToStorage();
+        renderShows();
+        closeModal();
+      }
+    }
+
+    // Stats View
+    function renderStats() {
+      const total = shows.length;
+      const theatresCount = new Set(shows.map(s => s.theatre).filter(Boolean)).size;
+      const rated = shows.filter(s => s.rating > 0);
+      const avgRating = rated.length
+        ? (rated.reduce((acc, s) => acc + s.rating, 0) / rated.length).toFixed(1)
+        : '—';
+
+      const compSet = new Set();
+      shows.forEach(s => (s.companions || []).forEach(c => { if (c !== 'Σόλο') compSet.add(c); }));
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-label">Παραστάσεις</div></div>
+        <div class="stat-box"><div class="stat-num">${theatresCount}</div><div class="stat-label">Θέατρα</div></div>
+        <div class="stat-box"><div class="stat-num">${compSet.size}</div><div class="stat-label">Παρέα</div></div>
+        <div class="stat-box"><div class="stat-num">${avgRating} ★</div><div class="stat-label">Μ.Ο. Βαθμολογίας</div></div>
+      `;
+
+      renderRanking('companionsStats', shows.flatMap(s => s.companions || []));
+      renderRanking('theatresStats', shows.map(s => s.theatre).filter(Boolean));
+      renderRanking('directorsStats', shows.map(s => s.director).filter(Boolean));
+    }
+
+    function renderRanking(elId, items) {
+      const counts = {};
+      items.forEach(i => counts[i] = (counts[i] || 0) + 1);
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+      const el = document.getElementById(elId);
+      if (!sorted.length) {
+        el.innerHTML = `<div style="color:var(--muted); font-size:0.85rem;">Δεν υπάρχουν δεδομένα ακόμα.</div>`;
+        return;
+      }
+      el.innerHTML = sorted.map(([name, count]) => `
+        <div class="rank-row">
+          <span>${escapeHtml(name)}</span>
+          <span class="rank-count">${count}</span>
+        </div>
+      `).join('');
+    }
+
+    // Annual Wrapped Canvas (BG Stats style)
+    async function generateWrapped() {
+      const year = document.getElementById('wrappedYear').value;
+      const yearShows = shows.filter(s => s.date && s.date.startsWith(year));
+      const canvas = document.getElementById('wrappedCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      const grad = ctx.createLinearGradient(0, 0, 900, 1350);
+      grad.addColorStop(0, '#facc15');
+      grad.addColorStop(1, '#eab308');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 900, 1350);
+
+      // Subtle watermark numbers in background like BG Stats
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.font = 'bold 95px sans-serif';
+      const bgNumbers = ['2', '0', '2', '6', '5', '★', '1', '8', '4', '3'];
+      let idx = 0;
+      for (let y = 90; y < 1350; y += 160) {
+        for (let x = 20; x < 900; x += 150) {
+          ctx.fillText(bgNumbers[idx % bgNumbers.length], x, y);
+          idx++;
+        }
+      }
+
+      // Header text
+      ctx.fillStyle = '#1f2937';
+      ctx.font = '600 38px sans-serif';
+      ctx.fillText('#ΟιΚουλτουριάρες', 485, 105);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 6;
+      ctx.font = '900 54px sans-serif';
+      ctx.strokeText(year, 735, 165);
+      ctx.fillText(year, 735, 165);
+
+      // 6 Stat Boxes on the right (BG Stats layout)
+      const uniqueTheatres = new Set(yearShows.map(s => s.theatre).filter(Boolean)).size;
+      const uniqueDirectors = new Set(yearShows.map(s => s.director).filter(Boolean)).size;
+      const fiveStars = yearShows.filter(s => s.rating === 5).length;
+      const compSet = new Set();
+      yearShows.forEach(s => (s.companions || []).forEach(c => { if (c !== 'Σόλο') compSet.add(c); }));
+      const avg = yearShows.filter(s => s.rating > 0).length
+        ? (yearShows.filter(s => s.rating > 0).reduce((a, b) => a + b.rating, 0) / yearShows.filter(s => s.rating > 0).length).toFixed(1)
+        : '—';
+
+      const boxes = [
+        { num: yearShows.length, label: 'ΠΑΡΑΣΤΑΣΕΙΣ' },
+        { num: fiveStars, label: '5 ΑΣΤΕΡΙΑ' },
+        { num: uniqueTheatres, label: 'ΘΕΑΤΡΑ' },
+        { num: uniqueDirectors, label: 'ΣΚΗΝΟΘΕΤΕΣ' },
+        { num: compSet.size, label: 'ΠΑΡΕΑ' },
+        { num: avg, label: 'Μ.Ο. ★' }
+      ];
+
+      boxes.forEach((b, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const bx = 485 + col * 195;
+        const by = 200 + row * 145;
+        roundRect(ctx, bx, by, 180, 125, 22, 'rgba(255,255,255,0.92)');
+
+        ctx.fillStyle = '#111827';
+        ctx.font = '800 44px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.num, bx + 90, by + 65);
+
+        ctx.fillStyle = '#4b5563';
+        ctx.font = '700 18px sans-serif';
+        ctx.fillText(b.label, bx + 90, by + 98);
+      });
+      ctx.textAlign = 'left';
+
+      // Poster Collage on the left (up to 5 top shows)
+      const topShows = [...yearShows].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5);
+      const slots = [
+        { x: 45, y: 65, w: 410, h: 310 },
+        { x: 45, y: 390, w: 198, h: 240 },
+        { x: 257, y: 390, w: 198, h: 240 },
+        { x: 45, y: 645, w: 198, h: 240 },
+        { x: 257, y: 645, w: 198, h: 240 }
+      ];
+
+      for (let i = 0; i < slots.length; i++) {
+        const sl = slots[i];
+        roundRect(ctx, sl.x, sl.y, sl.w, sl.h, 14, '#1f2937');
+        if (topShows[i]) {
+          const sh = topShows[i];
+          if (sh.poster) {
+            try {
+              const img = await loadImg(sh.poster);
+              ctx.save();
+              roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 14);
+              ctx.clip();
+              ctx.drawImage(img, sl.x, sl.y, sl.w, sl.h);
+              ctx.restore();
+            } catch (e) {
+              drawTitleFallback(ctx, sh.title, sl);
+            }
+          } else {
+            drawTitleFallback(ctx, sh.title, sl);
+          }
+
+          if (sh.rating) {
+            roundRect(ctx, sl.x + 10, sl.y + sl.h - 42, 62, 32, 16, 'rgba(0,0,0,0.8)');
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 18px sans-serif';
+            ctx.fillText(`${sh.rating}★`, sl.x + 22, sl.y + sl.h - 20);
+          }
+        }
+      }
+
+      // Monthly Bar Chart Box (bottom right)
+      roundRect(ctx, 485, 680, 375, 250, 24, 'rgba(255,255,255,0.92)');
+      const monthCounts = Array(12).fill(0);
+      yearShows.forEach(s => {
+        if (s.date) {
+          const m = parseInt(s.date.split('-')[1], 10) - 1;
+          if (m >= 0 && m < 12) monthCounts[m]++;
+        }
+      });
+      const maxM = Math.max(1, ...monthCounts);
+      const mLetters = ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'];
+
+      monthCounts.forEach((c, idx) => {
+        const barX = 508 + idx * 28;
+        const barMaxH = 150;
+        const barH = (c / maxM) * barMaxH;
+        ctx.fillStyle = '#2a9d8f';
+        roundRect(ctx, barX, 865 - barH, 16, barH, 6, '#2a9d8f');
+
+        ctx.fillStyle = '#374151';
+        ctx.font = '700 18px sans-serif';
+        ctx.fillText(mLetters[idx], barX + 2, 900);
+      });
+
+      // Genres Breakdown Box (bottom)
+      roundRect(ctx, 45, 955, 815, 330, 24, 'rgba(255,255,255,0.92)');
+      const genreCounts = {};
+      yearShows.forEach(s => {
+        const g = s.genre || 'Χωρίς κατηγορία';
+        genreCounts[g] = (genreCounts[g] || 0) + 1;
+      });
+      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+      ctx.fillStyle = '#111827';
+      ctx.font = '800 28px sans-serif';
+      ctx.fillText(`Είδη Παραστάσεων (${sortedGenres.length})`, 75, 1008);
+
+      if (!sortedGenres.length) {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '24px sans-serif';
+        ctx.fillText('Δεν υπάρχουν καταχωρήσεις για αυτό το έτος.', 75, 1065);
+      } else {
+        sortedGenres.forEach(([g, count], idx) => {
+          const pct = Math.round((count / yearShows.length) * 100);
+          const ry = 1062 + idx * 46;
+          ctx.fillStyle = '#1f2937';
+          ctx.font = '600 25px sans-serif';
+          ctx.fillText(g, 75, ry);
+
+          ctx.textAlign = 'right';
+          ctx.font = '800 25px sans-serif';
+          ctx.fillText(`${pct}% (${count})`, 825, ry);
+          ctx.textAlign = 'left';
+        });
+      }
+    }
+
+    function drawTitleFallback(ctx, title, sl) {
+      ctx.fillStyle = '#f3f4f6';
+      ctx.font = 'bold 20px sans-serif';
+      const words = (title || '').split(' ');
+      let line = '';
+      let y = sl.y + 40;
+      words.forEach(w => {
+        if ((line + w).length > 16) {
+          ctx.fillText(line, sl.x + 14, y);
+          line = w + ' ';
+          y += 26;
+        } else {
+          line += w + ' ';
+        }
+      });
+      ctx.fillText(line, sl.x + 14, y);
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill) {
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function loadImg(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function downloadWrapped() {
+      const canvas = document.getElementById('wrappedCanvas');
+      const year = document.getElementById('wrappedYear').value;
+      const link = document.createElement('a');
+      link.download = `Oi_Koultouriares_${year}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // Backup Export / Import
+    function exportData() {
+      const blob = new Blob([JSON.stringify({ shows, savedCompanions }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `koultouriares_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.shows)) shows = data.shows;
+          if (Array.isArray(data.savedCompanions)) savedCompanions = data.savedCompanions;
+          saveToStorage();
+          renderShows();
+          renderStats();
+          alert('Η εισαγωγή ολοκληρώθηκε!');
+        } catch (err) {
+          alert('Μη έγκυρο αρχείο backup.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    init();
+  </script>
+</body>
+</html>
