@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1e3a2f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Οι Κουλτουριάρες — Theatre Stats</title>
+  <title>The Culturiares — Theatre Stats</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -514,7 +514,7 @@
   <!-- Top Header -->
   <header class="topbar">
     <div>
-      <h1>🎭 Οι Κουλτουριάρες</h1>
+      <h1>🎭 The Culturiares</h1>
       <div class="subtitle" id="totalCounter">0 παραστάσεις</div>
     </div>
     <button class="btn-add-top" onclick="openModal()">+ Νέα</button>
@@ -1069,7 +1069,7 @@
       // Header text
       ctx.fillStyle = '#1f2937';
       ctx.font = '600 38px sans-serif';
-      ctx.fillText('#ΟιΚουλτουριάρες', 485, 105);
+      ctx.fillText('#TheCulturiares', 485, 105);
 
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#92400e';
@@ -1081,228 +1081,4 @@
       // 6 Stat Boxes on the right (BG Stats layout)
       const uniqueTheatres = new Set(yearShows.map(s => s.theatre).filter(Boolean)).size;
       const uniqueDirectors = new Set(yearShows.map(s => s.director).filter(Boolean)).size;
-      const fiveStars = yearShows.filter(s => s.rating === 5).length;
-      const compSet = new Set();
-      yearShows.forEach(s => (s.companions || []).forEach(c => { if (c !== 'Σόλο') compSet.add(c); }));
-      const avg = yearShows.filter(s => s.rating > 0).length
-        ? (yearShows.filter(s => s.rating > 0).reduce((a, b) => a + b.rating, 0) / yearShows.filter(s => s.rating > 0).length).toFixed(1)
-        : '—';
-
-      const boxes = [
-        { num: yearShows.length, label: 'ΠΑΡΑΣΤΑΣΕΙΣ' },
-        { num: fiveStars, label: '5 ΑΣΤΕΡΙΑ' },
-        { num: uniqueTheatres, label: 'ΘΕΑΤΡΑ' },
-        { num: uniqueDirectors, label: 'ΣΚΗΝΟΘΕΤΕΣ' },
-        { num: compSet.size, label: 'ΠΑΡΕΑ' },
-        { num: avg, label: 'Μ.Ο. ★' }
-      ];
-
-      boxes.forEach((b, i) => {
-        const col = i % 2;
-        const row = Math.floor(i / 2);
-        const bx = 485 + col * 195;
-        const by = 200 + row * 145;
-        roundRect(ctx, bx, by, 180, 125, 22, 'rgba(255,255,255,0.92)');
-
-        ctx.fillStyle = '#111827';
-        ctx.font = '800 44px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(b.num, bx + 90, by + 65);
-
-        ctx.fillStyle = '#4b5563';
-        ctx.font = '700 18px sans-serif';
-        ctx.fillText(b.label, bx + 90, by + 98);
-      });
-      ctx.textAlign = 'left';
-
-      // Poster Collage on the left (up to 5 top shows)
-      const topShows = [...yearShows].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5);
-      const slots = [
-        { x: 45, y: 65, w: 410, h: 310 },
-        { x: 45, y: 390, w: 198, h: 240 },
-        { x: 257, y: 390, w: 198, h: 240 },
-        { x: 45, y: 645, w: 198, h: 240 },
-        { x: 257, y: 645, w: 198, h: 240 }
-      ];
-
-      for (let i = 0; i < slots.length; i++) {
-        const sl = slots[i];
-        roundRect(ctx, sl.x, sl.y, sl.w, sl.h, 14, '#1f2937');
-        if (topShows[i]) {
-          const sh = topShows[i];
-          if (sh.poster) {
-            try {
-              const img = await loadImg(sh.poster);
-              ctx.save();
-              roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 14);
-              ctx.clip();
-              ctx.drawImage(img, sl.x, sl.y, sl.w, sl.h);
-              ctx.restore();
-            } catch (e) {
-              drawTitleFallback(ctx, sh.title, sl);
-            }
-          } else {
-            drawTitleFallback(ctx, sh.title, sl);
-          }
-
-          if (sh.rating) {
-            roundRect(ctx, sl.x + 10, sl.y + sl.h - 42, 62, 32, 16, 'rgba(0,0,0,0.8)');
-            ctx.fillStyle = '#fbbf24';
-            ctx.font = 'bold 18px sans-serif';
-            ctx.fillText(`${sh.rating}★`, sl.x + 22, sl.y + sl.h - 20);
-          }
-        }
-      }
-
-      // Monthly Bar Chart Box (bottom right)
-      roundRect(ctx, 485, 680, 375, 250, 24, 'rgba(255,255,255,0.92)');
-      const monthCounts = Array(12).fill(0);
-      yearShows.forEach(s => {
-        if (s.date) {
-          const m = parseInt(s.date.split('-')[1], 10) - 1;
-          if (m >= 0 && m < 12) monthCounts[m]++;
-        }
-      });
-      const maxM = Math.max(1, ...monthCounts);
-      const mLetters = ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'];
-
-      monthCounts.forEach((c, idx) => {
-        const barX = 508 + idx * 28;
-        const barMaxH = 150;
-        const barH = (c / maxM) * barMaxH;
-        ctx.fillStyle = '#2a9d8f';
-        roundRect(ctx, barX, 865 - barH, 16, barH, 6, '#2a9d8f');
-
-        ctx.fillStyle = '#374151';
-        ctx.font = '700 18px sans-serif';
-        ctx.fillText(mLetters[idx], barX + 2, 900);
-      });
-
-      // Genres Breakdown Box (bottom)
-      roundRect(ctx, 45, 955, 815, 330, 24, 'rgba(255,255,255,0.92)');
-      const genreCounts = {};
-      yearShows.forEach(s => {
-        const g = s.genre || 'Χωρίς κατηγορία';
-        genreCounts[g] = (genreCounts[g] || 0) + 1;
-      });
-      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
-
-      ctx.fillStyle = '#111827';
-      ctx.font = '800 28px sans-serif';
-      ctx.fillText(`Είδη Παραστάσεων (${sortedGenres.length})`, 75, 1008);
-
-      if (!sortedGenres.length) {
-        ctx.fillStyle = '#6b7280';
-        ctx.font = '24px sans-serif';
-        ctx.fillText('Δεν υπάρχουν καταχωρήσεις για αυτό το έτος.', 75, 1065);
-      } else {
-        sortedGenres.forEach(([g, count], idx) => {
-          const pct = Math.round((count / yearShows.length) * 100);
-          const ry = 1062 + idx * 46;
-          ctx.fillStyle = '#1f2937';
-          ctx.font = '600 25px sans-serif';
-          ctx.fillText(g, 75, ry);
-
-          ctx.textAlign = 'right';
-          ctx.font = '800 25px sans-serif';
-          ctx.fillText(`${pct}% (${count})`, 825, ry);
-          ctx.textAlign = 'left';
-        });
-      }
-    }
-
-    function drawTitleFallback(ctx, title, sl) {
-      ctx.fillStyle = '#f3f4f6';
-      ctx.font = 'bold 20px sans-serif';
-      const words = (title || '').split(' ');
-      let line = '';
-      let y = sl.y + 40;
-      words.forEach(w => {
-        if ((line + w).length > 16) {
-          ctx.fillText(line, sl.x + 14, y);
-          line = w + ' ';
-          y += 26;
-        } else {
-          line += w + ' ';
-        }
-      });
-      ctx.fillText(line, sl.x + 14, y);
-    }
-
-    function roundRect(ctx, x, y, w, h, r, fill) {
-      roundRectPath(ctx, x, y, w, h, r);
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-
-    function roundRectPath(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
-    }
-
-    function loadImg(src) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = src;
-      });
-    }
-
-    function downloadWrapped() {
-      const canvas = document.getElementById('wrappedCanvas');
-      const year = document.getElementById('wrappedYear').value;
-      const link = document.createElement('a');
-      link.download = `Oi_Koultouriares_${year}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    }
-
-    // Backup Export / Import
-    function exportData() {
-      const blob = new Blob([JSON.stringify({ shows, savedCompanions }, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `koultouriares_backup_${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-    }
-
-    function importData(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const data = JSON.parse(e.target.result);
-          if (Array.isArray(data.shows)) shows = data.shows;
-          if (Array.isArray(data.savedCompanions)) savedCompanions = data.savedCompanions;
-          saveToStorage();
-          renderShows();
-          renderStats();
-          alert('Η εισαγωγή ολοκληρώθηκε!');
-        } catch (err) {
-          alert('Μη έγκυρο αρχείο backup.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    init();
-  </script>
-</body>
-</html>
+      const fiveStars =
