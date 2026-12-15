@@ -267,23 +267,35 @@
 
     .wrapped-controls {
       display: flex;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
-    .wrapped-controls select, .btn-primary, .btn-secondary, .btn-danger {
-      padding: 11px 14px;
+    .wrapped-controls select,
+    .wrapped-controls input,
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger {
+      padding: 11px 12px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       border: none;
       cursor: pointer;
     }
 
-    .wrapped-controls select {
+    .wrapped-controls select,
+    .wrapped-controls input {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
+      font-weight: 500;
+    }
+
+    .wrapped-controls input {
+      flex: 1;
+      min-width: 130px;
     }
 
     .btn-primary {
@@ -549,9 +561,10 @@
   <main id="view-wrapped" class="view">
     <div class="wrapped-controls">
       <select id="wrappedYear"></select>
+      <input type="text" id="wrappedOwner" placeholder="Το όνομά σου (προαιρετικό)" />
       <button type="button" class="btn-primary" id="btnDownloadWrapped">📤 Αποθήκευση / Κοινοποίηση</button>
     </div>
-    <canvas id="wrappedCanvas" width="900" height="1350"></canvas>
+    <canvas id="wrappedCanvas" width="900" height="1125"></canvas>
   </main>
 
   <nav class="bottom-nav">
@@ -664,6 +677,7 @@
   <script>
     const STORAGE_KEY = 'koultouriares_shows_v1';
     const COMPANIONS_KEY = 'koultouriares_companions_v1';
+    const OWNER_KEY = 'koultouriares_owner_v1';
 
     let shows = [];
     let savedCompanions = ['Σόλο'];
@@ -914,12 +928,12 @@
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const scale = Math.min(1, 320 / img.width);
+          const scale = Math.min(1, 360 / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          currentPosterBase64 = canvas.toDataURL('image/jpeg', 0.78);
+          currentPosterBase64 = canvas.toDataURL('image/jpeg', 0.82);
           document.getElementById('fPosterUrl').value = '';
           updatePosterPreview(currentPosterBase64);
         };
@@ -1030,54 +1044,77 @@
 
     async function generateWrapped() {
       const year = document.getElementById('wrappedYear').value;
+      const ownerName = document.getElementById('wrappedOwner').value.trim();
       const yearShows = shows.filter(s => s.date && s.date.startsWith(year));
       const canvas = document.getElementById('wrappedCanvas');
       const ctx = canvas.getContext('2d');
 
+      // Επιλογή Α: Συμμετρικό 4:5 (900 x 1125)
+      const W = 900;
+      const H = 1125;
+      canvas.width = W;
+      canvas.height = H;
+
       // Θεατρικό βαθύ βυσσινί-μπορντό βελούδο φόντο
-      const grad = ctx.createLinearGradient(0, 0, 900, 1350);
+      const grad = ctx.createLinearGradient(0, 0, W, H);
       grad.addColorStop(0, '#581122');
       grad.addColorStop(0.5, '#3b0a16');
       grad.addColorStop(1, '#1d050b');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 900, 1350);
+      ctx.fillRect(0, 0, W, H);
 
-      // Διακριτικές πτυχώσεις θεατρικής αυλαίας στα πλαϊνά
+      // Διακριτικές πτυχώσεις θεατρικής αυλαίας
       ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-      for (let x = 0; x < 900; x += 60) {
-        ctx.fillRect(x, 0, 22, 1350);
+      for (let x = 0; x < W; x += 60) {
+        ctx.fillRect(x, 0, 22, H);
       }
 
-      // Χρυσό διπλό περίγραμμα κάρτας
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      // Χρυσό περίγραμμα κάρτας
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
       ctx.lineWidth = 4;
-      roundRectPath(ctx, 22, 22, 856, 1306, 28);
+      roundRectPath(ctx, 22, 22, W - 44, H - 44, 28);
       ctx.stroke();
 
-      // Διακριτικά χρυσά αστέρια & θεατρικά σύμβολα στο background
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
-      ctx.font = 'bold 74px sans-serif';
-      const bgSymbols = ['★', '🎭', '✦', '🎟️'];
-      let idx = 0;
-      for (let y = 110; y < 1320; y += 210) {
-        for (let x = 55; x < 860; x += 210) {
-          ctx.fillText(bgSymbols[idx % bgSymbols.length], x, y);
-          idx++;
+      // Διακριτικά αστέρια μόνο στο κάτω/μεσαίο φόντο (ποτέ πίσω από τον τίτλο!)
+      ctx.fillStyle = 'rgba(247, 231, 206, 0.06)';
+      ctx.font = 'bold 64px sans-serif';
+      for (let y = 320; y < H - 40; y += 220) {
+        for (let x = 60; x < W - 40; x += 220) {
+          ctx.fillText('★', x, y);
         }
       }
 
-      // Τίτλος & Έτος (Χρυσό & Ιβουάρ)
-      ctx.fillStyle = '#fde68a';
-      ctx.font = '700 36px Georgia, serif';
-      ctx.fillText('🎭 #TheCulturiares', 485, 102);
+      // Καθαρός Τίτλος χωρίς # και χωρίς εικονίδια από πίσω — Champagne Ivory Gold (#F7E7CE)
+      ctx.save();
+      ctx.textAlign = 'right';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
 
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '900 62px Georgia, serif';
-      ctx.fillText(year, 705, 168);
+      ctx.fillStyle = '#F7E7CE';
+      ctx.font = '700 41px Georgia, "Times New Roman", serif';
+      ctx.fillText('The Culturiares', 855, 102);
 
-      // Χρυσή διαχωριστική γραμμή κάτω από τον τίτλο
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.5)';
-      ctx.fillRect(485, 182, 370, 2);
+      // Έτος + Προαιρετικό όνομα (εμφανίζεται μόνο αν γραφτεί)
+      if (ownerName) {
+        ctx.fillStyle = '#E6C27A';
+        ctx.font = 'italic 600 25px Georgia, serif';
+        ctx.fillText(`by ${ownerName}`, 855, 138);
+
+        ctx.fillStyle = '#D4AF37';
+        ctx.font = '900 54px Georgia, serif';
+        ctx.fillText(year, 855, 194);
+      } else {
+        ctx.fillStyle = '#D4AF37';
+        ctx.font = '900 60px Georgia, serif';
+        ctx.fillText(year, 855, 168);
+      }
+      ctx.restore();
+
+      // Λεπτή χρυσή διαχωριστική γραμμή κάτω από τον τίτλο
+      const lineY = ownerName ? 210 : 186;
+      ctx.fillStyle = 'rgba(212, 175, 55, 0.55)';
+      ctx.fillRect(485, lineY, 370, 2);
 
       const uniqueTheatres = new Set(yearShows.map(s => s.theatre).filter(Boolean)).size;
       const uniqueDirectors = new Set(yearShows.map(s => s.director).filter(Boolean)).size;
@@ -1097,56 +1134,56 @@
         { num: avg, label: 'Μ.Ο. ★' }
       ];
 
+      const gridStartY = ownerName ? 228 : 206;
+      const boxH = 122;
+      const boxGapY = 140;
+
       boxes.forEach((b, i) => {
         const col = i % 2;
         const row = Math.floor(i / 2);
         const bx = 485 + col * 195;
-        const by = 205 + row * 145;
-        roundRect(ctx, bx, by, 180, 125, 20, '#fffdf7');
+        const by = gridStartY + row * boxGapY;
+        roundRect(ctx, bx, by, 180, boxH, 20, '#fffdf7');
 
         ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 2;
-        roundRectPath(ctx, bx, by, 180, 125, 20);
+        roundRectPath(ctx, bx, by, 180, boxH, 20);
         ctx.stroke();
 
         ctx.fillStyle = '#3b0a16';
-        ctx.font = '800 46px sans-serif';
+        ctx.font = '800 45px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(b.num, bx + 90, by + 66);
+        ctx.fillText(b.num, bx + 90, by + 64);
 
         ctx.fillStyle = '#78350f';
         ctx.font = '700 17px sans-serif';
-        ctx.fillText(b.label, bx + 90, by + 98);
+        ctx.fillText(b.label, bx + 90, by + 96);
       });
       ctx.textAlign = 'left';
 
-      // Top 5 Παραστάσεις (Αριστερή στήλη με χρυσό πλαίσιο)
+      // Top 5 Παραστάσεις (Αριστερή στήλη με κάθετες αναλογίες αφίσας)
       const topShows = [...yearShows].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5);
       const slots = [
-        { x: 45, y: 65, w: 410, h: 310 },
-        { x: 45, y: 390, w: 198, h: 240 },
-        { x: 257, y: 390, w: 198, h: 240 },
-        { x: 45, y: 645, w: 198, h: 240 },
-        { x: 257, y: 645, w: 198, h: 240 }
+        { x: 45, y: 55, w: 410, h: 430 },
+        { x: 45, y: 505, w: 197, h: 270 },
+        { x: 258, y: 505, w: 197, h: 270 },
+        { x: 45, y: 795, w: 197, h: 270 },
+        { x: 258, y: 795, w: 197, h: 270 }
       ];
 
       for (let i = 0; i < slots.length; i++) {
         const sl = slots[i];
         roundRect(ctx, sl.x, sl.y, sl.w, sl.h, 16, '#260810');
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-        ctx.lineWidth = 2.5;
-        roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 16);
-        ctx.stroke();
 
         if (topShows[i]) {
           const sh = topShows[i];
           if (sh.poster) {
             try {
-              const img = await loadImg(sh.poster);
+              const img = await loadImgSafe(sh.poster);
               ctx.save();
               roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 16);
               ctx.clip();
-              ctx.drawImage(img, sl.x, sl.y, sl.w, sl.h);
+              drawImageCoverTop(ctx, img, sl.x, sl.y, sl.w, sl.h);
               ctx.restore();
             } catch (e) {
               drawTitleFallback(ctx, sh.title, sl, i === 0);
@@ -1162,18 +1199,26 @@
             ctx.fillText(`${sh.rating}★`, sl.x + 24, sl.y + sl.h - 21);
           }
         }
+
+        // Χρυσό πλαίσιο γύρω από κάθε αφίσα
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.65)';
+        ctx.lineWidth = 2.5;
+        roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 16);
+        ctx.stroke();
       }
 
-      // Μηνιαίο Γράφημα (Ιβουάρ κάρτα)
-      roundRect(ctx, 485, 680, 375, 250, 22, '#fffdf7');
+      // Μηνιαίο Γράφημα (Κάτω δεξιά, ευθυγραμμισμένο συμμετρικά με τις κάτω αφίσες στο y=1065)
+      const chartY = gridStartY + 3 * boxGapY + 14;
+      const chartH = 1065 - chartY;
+      roundRect(ctx, 485, chartY, 375, chartH, 22, '#fffdf7');
       ctx.strokeStyle = '#d97706';
       ctx.lineWidth = 2;
-      roundRectPath(ctx, 485, 680, 375, 250, 22);
+      roundRectPath(ctx, 485, chartY, 375, chartH, 22);
       ctx.stroke();
 
       ctx.fillStyle = '#78350f';
       ctx.font = '800 18px sans-serif';
-      ctx.fillText('ΑΝΑ ΜΗΝΑ', 510, 712);
+      ctx.fillText('ΑΝΑ ΜΗΝΑ', 510, chartY + 34);
 
       const monthCounts = Array(12).fill(0);
       yearShows.forEach(s => {
@@ -1184,68 +1229,45 @@
       });
       const maxM = Math.max(1, ...monthCounts);
       const mLetters = ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'];
+      const baselineY = chartY + chartH - 44;
+      const barMaxH = Math.max(80, chartH - 96);
 
       monthCounts.forEach((c, idx) => {
         const barX = 508 + idx * 28;
-        const barMaxH = 135;
         const barH = (c / maxM) * barMaxH;
         if (barH > 0) {
-          roundRect(ctx, barX, 868 - barH, 16, barH, 6, '#991b1b');
+          roundRect(ctx, barX, baselineY - barH, 16, barH, 6, '#991b1b');
         }
 
         ctx.fillStyle = '#3b0a16';
         ctx.font = '700 18px sans-serif';
-        ctx.fillText(mLetters[idx], barX + 2, 902);
+        ctx.fillText(mLetters[idx], barX + 2, baselineY + 28);
       });
+    }
 
-      // Είδη Παραστάσεων (Κάτω κάρτα)
-      roundRect(ctx, 45, 955, 815, 330, 22, '#fffdf7');
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 2;
-      roundRectPath(ctx, 45, 955, 815, 330, 22);
-      ctx.stroke();
+    // Έξυπνο object-fit: cover με εστίαση ψηλά ώστε να μη κόβονται τίτλοι/πρόσωπα στις αφίσες
+    function drawImageCoverTop(ctx, img, x, y, w, h) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
 
-      const genreCounts = {};
-      yearShows.forEach(s => {
-        const g = s.genre || 'Χωρίς κατηγορία';
-        genreCounts[g] = (genreCounts[g] || 0) + 1;
-      });
-      const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
-
-      ctx.fillStyle = '#3b0a16';
-      ctx.font = '800 28px Georgia, serif';
-      ctx.fillText(`🎭 Είδη Παραστάσεων (${sortedGenres.length})`, 75, 1008);
-
-      if (!sortedGenres.length) {
-        ctx.fillStyle = '#78350f';
-        ctx.font = '24px sans-serif';
-        ctx.fillText('Δεν υπάρχουν καταχωρήσεις για αυτό το έτος.', 75, 1065);
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
       } else {
-        sortedGenres.forEach(([g, count], idx) => {
-          const pct = Math.round((count / yearShows.length) * 100);
-          const ry = 1064 + idx * 46;
-          ctx.fillStyle = '#1f2937';
-          ctx.font = '600 25px sans-serif';
-          ctx.fillText(g, 75, ry);
-
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#991b1b';
-          ctx.font = '800 25px sans-serif';
-          ctx.fillText(`${pct}% (${count})`, 825, ry);
-          ctx.textAlign = 'left';
-        });
+        sh = img.width / boxRatio;
+        sy = Math.min(img.height - sh, (img.height - sh) * 0.2);
       }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     }
 
     function drawTitleFallback(ctx, title, sl, isMain) {
-      // Διακριτικό θεατρικό εικονίδιο στο κέντρο
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+      ctx.fillStyle = 'rgba(247, 231, 206, 0.25)';
       ctx.font = isMain ? '54px sans-serif' : '38px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🎭', sl.x + sl.w / 2, sl.y + sl.h / 2 - 10);
+      ctx.fillText('🎭', sl.x + sl.w / 2, sl.y + sl.h / 2 - 12);
 
-      // Καθαρός ευανάγνωστος τίτλος
-      ctx.fillStyle = '#fef3c7';
+      ctx.fillStyle = '#F7E7CE';
       ctx.font = isMain ? 'bold 26px Georgia, serif' : 'bold 19px Georgia, serif';
       const maxChars = isMain ? 24 : 15;
       const words = (title || '').split(' ');
@@ -1285,14 +1307,29 @@
       ctx.closePath();
     }
 
-    function loadImg(src) {
+    function loadSingleImg(src, useCors) {
       return new Promise((resolve, reject) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
+        if (useCors) img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = reject;
         img.src = src;
       });
+    }
+
+    // Φορτώνει dataURL ή εξωτερικό URL μέσω CORS-safe proxy ώστε να μην μπλοκάρει ποτέ το canvas export
+    async function loadImgSafe(src) {
+      if (!src) throw new Error('Empty src');
+      if (src.startsWith('data:')) {
+        return await loadSingleImg(src, false);
+      }
+      try {
+        return await loadSingleImg(src, true);
+      } catch (e1) {
+        const cleanUrl = src.replace(/^https?:\/\//, '');
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}&w=600&output=jpg`;
+        return await loadSingleImg(proxyUrl, true);
+      }
     }
 
     function downloadWrapped() {
@@ -1303,7 +1340,6 @@
       canvas.toBlob(async (blob) => {
         if (!blob) return;
 
-        // Ανοίγει το native μενού του κινητού (Αποθήκευση εικόνας + Viber, Instagram, Facebook κ.λπ.)
         const file = new File([blob], filename, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
@@ -1317,7 +1353,6 @@
           }
         }
 
-        // Fallback για υπολογιστή / browsers χωρίς share sheet
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.download = filename;
@@ -1367,6 +1402,18 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      const ownerInput = document.getElementById('wrappedOwner');
+      try {
+        ownerInput.value = localStorage.getItem(OWNER_KEY) || '';
+      } catch (e) {}
+
+      ownerInput.addEventListener('input', () => {
+        try {
+          localStorage.setItem(OWNER_KEY, ownerInput.value);
+        } catch (e) {}
+        generateWrapped();
+      });
+
       document.getElementById('btnAddTop').addEventListener('click', () => openModal());
       document.getElementById('btnCloseModal').addEventListener('click', closeModal);
       document.getElementById('btnSearchMore').addEventListener('click', searchMoreCom);
