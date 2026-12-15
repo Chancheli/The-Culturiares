@@ -267,35 +267,38 @@
 
     .wrapped-controls {
       display: flex;
-      gap: 8px;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .wrapped-owner-row {
       margin-bottom: 12px;
-      flex-wrap: wrap;
     }
 
     .wrapped-controls select,
-    .wrapped-controls input,
+    .wrapped-owner-row input,
     .btn-primary,
     .btn-secondary,
     .btn-danger {
-      padding: 11px 12px;
+      padding: 11px 14px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       border: none;
       cursor: pointer;
     }
 
     .wrapped-controls select,
-    .wrapped-controls input {
+    .wrapped-owner-row input {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
-      font-weight: 500;
     }
 
-    .wrapped-controls input {
-      flex: 1;
-      min-width: 130px;
+    .wrapped-owner-row input {
+      width: 100%;
+      font-weight: 500;
+      font-size: 0.88rem;
     }
 
     .btn-primary {
@@ -334,4 +337,548 @@
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-around;
-      padding: 10px 42px calc(32px + env(safe-area-inset-bottom))
+      padding: 10px 42px calc(32px + env(safe-area-inset-bottom)) 12px;
+      z-index: 9999;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 14px;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-btn span.icon {
+      font-size: 1.25rem;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 10000;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: block;
+    }
+
+    .modal-content {
+      background: #181b21;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 540px;
+      margin: 0 auto 30px;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="date"],
+    .form-group input[type="url"],
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: #101318;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .title-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-more {
+      background: #252a34;
+      color: #60a5fa;
+      border: 1px solid #374151;
+      border-radius: 9px;
+      padding: 0 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .star-picker {
+      display: flex;
+      gap: 8px;
+      font-size: 1.7rem;
+      cursor: pointer;
+    }
+
+    .star-picker span {
+      color: #374151;
+      transition: color 0.1s;
+    }
+
+    .star-picker span.active {
+      color: var(--gold);
+    }
+
+    .chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      background: #252a34;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .add-companion-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .poster-preview {
+      width: 80px;
+      height: 108px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      display: none;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <h1>🎭 The Culturiares</h1>
+      <div class="subtitle" id="totalCounter">0 παραστάσεις</div>
+    </div>
+    <button type="button" class="btn-add-top" id="btnAddTop">+ Νέα</button>
+  </header>
+
+  <main id="view-shows" class="view active">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Αναζήτηση παράστασης, θεάτρου, παρέας..." />
+      <select id="yearFilter">
+        <option value="ALL">Όλα τα έτη</option>
+      </select>
+    </div>
+    <div id="showsList"></div>
+  </main>
+
+  <main id="view-stats" class="view">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="section-card">
+      <h3>👯‍♀️ Παρέα (Με ποιες πήγα)</h3>
+      <div id="companionsStats"></div>
+    </div>
+    <div class="section-card">
+      <h3>🏛️ Αγαπημένα Θέατρα</h3>
+      <div id="theatresStats"></div>
+    </div>
+    <div class="section-card">
+      <h3>🎬 Σκηνοθέτες</h3>
+      <div id="directorsStats"></div>
+    </div>
+    <div class="section-card">
+      <h3>💾 Αντίγραφο Ασφαλείας (Backup)</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-top:0;">
+        Τα δεδομένα αποθηκεύονται τοπικά στο κινητό σου. Κάνε εξαγωγή για ασφάλεια.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-secondary" style="flex:1;" id="btnExport">⬇️ Εξαγωγή (JSON)</button>
+        <label class="btn-secondary" style="flex:1; text-align:center;">
+          ⬆️ Εισαγωγή
+          <input type="file" id="inputImport" accept=".json" style="display:none;" />
+        </label>
+      </div>
+    </div>
+  </main>
+
+  <main id="view-wrapped" class="view">
+    <div class="wrapped-controls">
+      <select id="wrappedYear"></select>
+      <button type="button" class="btn-primary" id="btnDownloadWrapped">📤 Αποθήκευση / Κοινοποίηση</button>
+    </div>
+    <div class="wrapped-owner-row">
+      <input type="text" id="wrappedOwner" placeholder="Το όνομά σου (προαιρετικό — αν μείνει κενό δεν φαίνεται)" />
+    </div>
+    <canvas id="wrappedCanvas" width="900" height="1125"></canvas>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-view="shows">
+      <span class="icon">🎟️</span>
+      <span>Παραστάσεις</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="stats">
+      <span class="icon">📊</span>
+      <span>Στατιστικά</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="wrapped">
+      <span class="icon">✨</span>
+      <span>Wrapped</span>
+    </button>
+  </nav>
+
+  <div class="modal-backdrop" id="showModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Νέα Παράσταση</h2>
+        <button type="button" class="close-btn" id="btnCloseModal">&times;</button>
+      </div>
+
+      <input type="hidden" id="showId" />
+
+      <div class="form-group">
+        <label>Τίτλος Παράστασης</label>
+        <div class="title-row">
+          <input type="text" id="fTitle" placeholder="π.χ. Ο Θάνατος του Εμποράκου" />
+          <button type="button" class="btn-more" id="btnSearchMore">🔍 more.com</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Ημερομηνία</label>
+        <input type="date" id="fDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Αφίσα (Φωτογραφία από κινητό ή Link εικόνας)</label>
+        <input type="file" id="fPosterFile" accept="image/*" style="margin-bottom:6px; font-size:0.85rem;" />
+        <input type="url" id="fPosterUrl" placeholder="Ή επικόλληση URL αφίσας (https://...)" />
+        <img id="posterPreview" class="poster-preview" alt="Προεπισκόπηση" />
+      </div>
+
+      <div class="form-group">
+        <label>Θέατρο / Σκηνή</label>
+        <input type="text" id="fTheatre" list="theatreList" placeholder="π.χ. Θέατρο Χορν" />
+        <datalist id="theatreList"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label>Σκηνοθέτης</label>
+        <input type="text" id="fDirector" list="directorList" placeholder="π.χ. Γιώργος Νανούρης" />
+        <datalist id="directorList"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label>Είδος (προαιρετικό — βοηθά στα στατιστικά)</label>
+        <select id="fGenre">
+          <option value="">— Χωρίς επιλογή —</option>
+          <option value="Δράμα">Δράμα</option>
+          <option value="Κωμωδία">Κωμωδία</option>
+          <option value="Μιούζικαλ / Μουσικό">Μιούζικαλ / Μουσικό</option>
+          <option value="Θρίλερ / Μυστηρίου">Θρίλερ / Μυστηρίου</option>
+          <option value="Μονόλογος">Μονόλογος</option>
+          <option value="Κλασικό / Αρχαίο">Κλασικό / Αρχαίο</option>
+          <option value="Άλλο">Άλλο</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Με ποιους πήγα</label>
+        <div class="chips-container" id="companionChips"></div>
+        <div class="add-companion-row">
+          <input type="text" id="newCompanionInput" placeholder="Προσθήκη ονόματος (π.χ. Μαρία)" />
+          <button type="button" class="btn-secondary" id="btnAddCompanion">+ Προσθήκη</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Βαθμολογία (στα 5)</label>
+        <div class="star-picker" id="starPicker">
+          <span data-val="1">★</span>
+          <span data-val="2">★</span>
+          <span data-val="3">★</span>
+          <span data-val="4">★</span>
+          <span data-val="5">★</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Link Παράστασης (π.χ. σελίδα στο more.com)</label>
+        <input type="url" id="fLink" placeholder="https://www.more.com/gr-el/tickets/theatre/..." />
+      </div>
+
+      <div class="form-group">
+        <label>Σχόλια / Εντυπώσεις</label>
+        <textarea id="fNotes" rows="3" placeholder="Τι μας άρεσε, ποιος έπαιζε τέλεια..."></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-danger" id="btnDelete" style="display:none;">🗑️ Διαγραφή</button>
+        <button type="button" class="btn-primary" id="btnSaveShow">💾 Αποθήκευση</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'koultouriares_shows_v1';
+    const COMPANIONS_KEY = 'koultouriares_companions_v1';
+    const OWNER_KEY = 'koultouriares_owner_v1';
+
+    let shows = [];
+    let savedCompanions = ['Σόλο'];
+    try {
+      shows = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      savedCompanions = JSON.parse(localStorage.getItem(COMPANIONS_KEY) || '["Σόλο"]');
+    } catch (e) {
+      shows = [];
+      savedCompanions = ['Σόλο'];
+    }
+
+    let currentRating = 0;
+    let selectedCompanions = [];
+    let currentPosterBase64 = '';
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(shows));
+      localStorage.setItem(COMPANIONS_KEY, JSON.stringify(savedCompanions));
+      populateYearFilters();
+      updateDatalists();
+    }
+
+    function switchView(viewName, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      if (btn) btn.classList.add('active');
+
+      if (viewName === 'stats') renderStats();
+      if (viewName === 'wrapped') generateWrapped();
+    }
+
+    function populateYearFilters() {
+      const years = new Set([new Date().getFullYear().toString()]);
+      shows.forEach(s => {
+        if (s.date) years.add(s.date.slice(0, 4));
+      });
+      const sortedYears = Array.from(years).sort((a, b) => b - a);
+
+      const yf = document.getElementById('yearFilter');
+      const currentYf = yf.value;
+      yf.innerHTML = '<option value="ALL">Όλα τα έτη</option>' +
+        sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (sortedYears.includes(currentYf)) yf.value = currentYf;
+
+      const wy = document.getElementById('wrappedYear');
+      const currentWy = wy.value;
+      wy.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (sortedYears.includes(currentWy)) wy.value = currentWy;
+    }
+
+    function updateDatalists() {
+      const theatres = [...new Set(shows.map(s => s.theatre).filter(Boolean))];
+      const directors = [...new Set(shows.map(s => s.director).filter(Boolean))];
+
+      document.getElementById('theatreList').innerHTML = theatres.map(t => `<option value="${escapeHtml(t)}">`).join('');
+      document.getElementById('directorList').innerHTML = directors.map(d => `<option value="${escapeHtml(d)}">`).join('');
+    }
+
+    function renderShows() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const year = document.getElementById('yearFilter').value;
+
+      let filtered = shows.filter(s => {
+        if (year !== 'ALL' && (!s.date || !s.date.startsWith(year))) return false;
+        if (!query) return true;
+        const hay = `${s.title} ${s.theatre} ${s.director} ${(s.companions || []).join(' ')} ${s.notes}`.toLowerCase();
+        return hay.includes(query);
+      });
+
+      filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('totalCounter').textContent =
+        `${shows.length} ${shows.length === 1 ? 'παράσταση' : 'παραστάσεις'}`;
+
+      const container = document.getElementById('showsList');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="emoji">🎭</div>
+            <div>Δεν βρέθηκαν παραστάσεις ακόμα.<br>Πάτα <strong>+ Νέα</strong> πάνω δεξιά για να ξεκινήσεις!</div>
+          </div>`;
+        return;
+      }
+
+      let html = '';
+      let lastDateLabel = '';
+
+      filtered.forEach(s => {
+        const dateLabel = s.date ? formatDateGreek(s.date) : 'Χωρίς ημερομηνία';
+        if (dateLabel !== lastDateLabel) {
+          html += `<div class="date-header"><span>${dateLabel}</span></div>`;
+          lastDateLabel = dateLabel;
+        }
+
+        const posterHtml = s.poster
+          ? `<img src="${s.poster}" class="show-poster" alt="" />`
+          : `<div class="show-poster">🎭</div>`;
+
+        const metaParts = [s.theatre, s.director].filter(Boolean);
+        const metaText = metaParts.length ? metaParts.join(' • ') : '—';
+
+        const compText = (s.companions && s.companions.length)
+          ? '👯‍♀️ ' + s.companions.join(', ')
+          : '';
+
+        const starsText = s.rating ? '★'.repeat(s.rating) + '☆'.repeat(5 - s.rating) : '';
+
+        html += `
+          <div class="show-card" data-id="${escapeHtml(s.id)}">
+            ${posterHtml}
+            <div class="show-info">
+              <div class="show-title">${escapeHtml(s.title || 'Χωρίς τίτλο')}</div>
+              <div class="show-meta">${escapeHtml(metaText)}</div>
+              ${compText ? `<div class="show-companions">${escapeHtml(compText)}</div>` : ''}
+            </div>
+            <div class="show-right">
+              ${starsText ? `<div class="stars-badge">${starsText}</div>` : ''}
+              <span class="chevron">›</span>
+            </div>
+          </div>`;
+      });
+
+      container.innerHTML = html;
+
+      container.querySelectorAll('.show-card').forEach(card => {
+        card.addEventListener('click', () => openModal(card.dataset.id));
+      });
+    }
+
+    function formatDateGreek(isoDate) {
+      const [y, m, d] = isoDate.split('-');
+      const months = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου',
+                      'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'];
+      return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    function openModal(id = null) {
+      document.getElementById('showModal').classList.add('open');
+      document.getElementById('fPosterFile').value = '';
+
+      if (id) {
+        const s = shows.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('modalTitle').textContent = 'Επεξεργασία Παράστασης';
+        document.getElementById('showId').value = s.id;
+        document.getElementById('fTitle').value = s.title || '';
+        document.getElementById('fDate').value = s.date || '';
+        document.getElementById('fTheatre').value = s.theatre || '';
+        document.getElementById('fDirector').value = s.director || '';
+        document.getElementById('fGenre').value = s.genre || '';
+        document.getElementById('fLink').value = s.link || '';
+        document.getElementById('fNotes').value = s.notes || '';
+        currentRating = s.rating || 0;
+        selectedCompanions = [...(s.companions || [])];
+        currentPosterBase64 = s.poster || '';
+
+        if (s.poster && s.poster.startsWith('http')) {
+          document.getElementById('fPosterUrl').value = s.poster;
+        } else {
+          document.getElementById('fPosterUrl').value = '';
+        }
+
+        updatePosterPreview(s.poster);
+        document.getElementById('btnDelete').style.display = 'block';
+      } else {
+        document.getElementById('modalTitle').textContent = 'Νέα Παράσταση';
+        document.getElementById('showId').value = '';
+        document.getElementById('fTitle').value = '';
+        document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('fTheatre').value = '';
+        document.getElementById('fDirector').value = '';
+        document.getElementById('fGenre').value = '';
+        document.getElementById('fPosterUrl').value = '';
+        document.getElementById('fLink').value = '';
+        document.getElementById('fNotes').value = '';
+        currentRating = 0;
+        selectedCompanions = [];
+        currentPosterBase64 = '';
+        updatePosterPreview('');
+        document.getElementById('btnDelete').style.display = 'none';
+      }
+
+      renderStarPicker();
+      renderCompanionChips();
+    }
+
+    function closeModal() {
+      document.getElementById('showModal').classList.remove('open');
+    }
+
+    function setRating(val) {
+      currentRating = (currentRating === val) ? 0 : val;
+      renderStarPicker();
+    }
+
+    function renderStarPicker() {
+      document.querySelectorAll('#starPicker span').forEach(star => {
+        const val = parseInt(star.dataset.val, 10
