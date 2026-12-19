@@ -532,12 +532,18 @@
               ctx.save();
               roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 16);
               ctx.clip();
-              // Draw blurred background cover
-              ctx.filter = 'blur(12px) brightness(0.45)';
-              const coverScale = Math.max(sl.w / img.width, sl.h / img.height);
-              const cw = img.width * coverScale, ch = img.height * coverScale;
-              ctx.drawImage(img, sl.x + (sl.w - cw) / 2, sl.y + (sl.h - ch) / 2, cw, ch);
-              ctx.filter = 'none';
+              // Draw blurred background cover (iOS Safari compatible)
+const coverScale = Math.max(sl.w / img.width, sl.h / img.height);
+const cw = img.width * coverScale, ch = img.height * coverScale;
+const bx = sl.x + (sl.w - cw) / 2, by = sl.y + (sl.h - ch) / 2;
+const blurCanvas = document.createElement('canvas');
+blurCanvas.width = 48; blurCanvas.height = Math.max(1, Math.round(48 * (sl.h / sl.w)));
+const bCtx = blurCanvas.getContext('2d');
+bCtx.drawImage(img, 0, 0, blurCanvas.width, blurCanvas.height);
+ctx.imageSmoothingEnabled = true;
+ctx.drawImage(blurCanvas, sl.x, sl.y, sl.w, sl.h);
+ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+ctx.fillRect(sl.x, sl.y, sl.w, sl.h);
               // Draw crisp contained foreground image
               const containScale = Math.min(sl.w / img.width, sl.h / img.height);
               const dw = img.width * containScale, dh = img.height * containScale;
