@@ -30,12 +30,12 @@
       padding-bottom: 115px;
       overflow-x: hidden;
     }
-    .snow-container { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
-    .snowflake { position: absolute; top: -20px; color: rgba(255, 255, 255, 0.45); user-select: none; animation: snowFall linear infinite; }
+    .snow-container { position: fixed; inset: 0; pointer-events: none; z-index: 9000; overflow: hidden; }
+    .snowflake { position: absolute; top: -20px; color: rgba(255, 255, 255, 0.65); user-select: none; animation: snowFall linear infinite; }
     @keyframes snowFall {
       0% { transform: translateY(-20px) translateX(0); opacity: 0; }
-      10% { opacity: 0.55; }
-      100% { transform: translateY(105vh) translateX(18px); opacity: 0.12; }
+      10% { opacity: 0.75; }
+      100% { transform: translateY(105vh) translateX(18px); opacity: 0.15; }
     }
     .auth-screen { display: none; position: fixed; inset: 0; background: radial-gradient(circle at top, #581122 0%, #260810 45%, #0f1115 100%); z-index: 20000; align-items: center; justify-content: center; padding: 20px; }
     .auth-screen.visible { display: flex; }
@@ -100,7 +100,6 @@
     .reactions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
     .reaction-badge { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 1px 7px; font-size: 0.74rem; cursor: pointer; }
     .reaction-badge.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
-    .reaction-trigger-btn { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #9ca3af; border-radius: 999px; padding: 1px 7px; font-size: 0.74rem; cursor: pointer; line-height: 1.25; }
     .reaction-who { display: none; margin-top: 4px; font-size: 0.72rem; color: #fde68a; background: rgba(251, 191, 36, 0.1); border-radius: 6px; padding: 3px 7px; }
     .reaction-who.open { display: block; }
     .longpress-picker { display: none; position: fixed; z-index: 15000; background: #1f2430; border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px; gap: 6px; box-shadow: 0 12px 30px rgba(0,0,0,0.65); }
@@ -227,7 +226,7 @@
     <div class="migration-banner" id="migrationBanner"><p id="migrationText">Έχεις παλιές παραστάσεις αποθηκευμένες τοπικά. Ανέβασέ τες στο cloud για να τις βλέπει η παρέα!</p><button type="button" class="btn-migrate" onclick="migrateLocalToCloud()">☁️ Ανέβασμα</button></div>
     <div class="migration-banner" id="cleanupBanner"><p id="cleanupText">Βρέθηκαν διπλές / κενές καταχωρήσεις στο cloud. Θέλεις να καθαριστούν;</p><button type="button" class="btn-migrate" id="btnCleanup" onclick="cleanupDuplicatesAndEmpty()">🧹 Καθαρισμός</button></div>
     <div class="search-bar"><input type="text" id="searchInput" oninput="renderShows()" placeholder="Αναζήτηση παράστασης, θεάτρου, παρέας..." /><select id="yearFilter" onchange="renderShows()"><option value="ALL">Όλα τα έτη</option></select></div>
-    <div class="filter-strip"><div class="member-pills" id="memberPills"></div><select class="sort-select" id="sortFilter" onchange="renderShows()"><option value="RECENT">⇅ Πρόσφατα</option><option value="TOP">★ Top Βαθμ.</option><option value="LOW">☆ Χαμηλότερη</option></select></div>
+    <div class="filter-strip"><div class="member-pills" id="memberPills"></div><select class="sort-select" id="sortFilter" onchange="renderShows()"><option value="RECENT">⇅ Πρόσφατα</option><option value="OLDEST">⇅ Παλαιότερα</option><option value="TOP">★ Top Βαθμ.</option><option value="LOW">☆ Χαμηλότερη</option></select></div>
     <div id="showsList"></div>
   </main>
   <main id="view-upcoming" class="view"><div id="upcomingList"></div></main>
@@ -368,7 +367,7 @@
     function cancelLongPress() { clearTimeout(longPressTimer); }
     async function applyLongPressReaction(emoji) { const entryId = longPressTargetId; hideLongPressPicker(); if (!entryId) return; if (!currentUser) { openIdentityModal(); return; } const s = cloudShows.find(x => x.id === entryId); if (!s || !db) return; const reactions = JSON.parse(JSON.stringify(s.reactions || {})); let users = Array.isArray(reactions[emoji]) ? reactions[emoji] : []; const idx = users.findIndex(u => norm(u) === norm(currentUser)); if (idx !== -1) users.splice(idx, 1); else users.push(canonicalLabel(currentUser)); if (users.length > 0) reactions[emoji] = users; else delete reactions[emoji]; s.reactions = reactions; renderShows(); try { await db.collection('shows').doc(String(entryId)).update({ reactions }); } catch (e) {} }
     function toggleReactionWho(event, whoId) { event.stopPropagation(); document.getElementById(whoId)?.classList.toggle('open'); }
-    function renderReactionsBadges(entry) { if (entry.isPrivate) return ''; const reactions = entry.reactions || {}; const entries = REACTION_EMOJIS.filter(e => Array.isArray(reactions[e]) && reactions[e].length > 0); const triggerBtn = `<button type="button" class="reaction-trigger-btn" title="Αντίδραση" onclick="showLongPressPicker(event, '${escapeHtml(entry.id)}')">☺</button>`; if (!entries.length) return `<div class="reactions-row">${triggerBtn}</div>`; const badges = entries.map((emoji, i) => { const users = reactions[emoji]; const iReacted = currentUser && users.some(u => norm(u) === norm(currentUser)); return `<button type="button" class="reaction-badge ${iReacted ? 'active' : ''}" onclick="toggleReactionWho(event, 'rwho-${entry.id}-${i}')">${emoji} ${users.length}</button>`; }).join(''); const whoLines = entries.map((emoji, i) => `<div class="reaction-who" id="rwho-${entry.id}-${i}" onclick="event.stopPropagation()">${emoji}: ${escapeHtml(reactions[emoji].join(', '))}</div>`).join(''); return `<div class="reactions-row">${badges}${triggerBtn}</div>${whoLines}`; }
+    function renderReactionsBadges(entry) { if (entry.isPrivate) return ''; const reactions = entry.reactions || {}; const entries = REACTION_EMOJIS.filter(e => Array.isArray(reactions[e]) && reactions[e].length > 0); if (!entries.length) return ''; const badges = entries.map((emoji, i) => { const users = reactions[emoji]; const iReacted = currentUser && users.some(u => norm(u) === norm(currentUser)); return `<button type="button" class="reaction-badge ${iReacted ? 'active' : ''}" onclick="toggleReactionWho(event, 'rwho-${entry.id}-${i}')">${emoji} ${users.length}</button>`; }).join(''); const whoLines = entries.map((emoji, i) => `<div class="reaction-who" id="rwho-${entry.id}-${i}" onclick="event.stopPropagation()">${emoji}: ${escapeHtml(reactions[emoji].join(', '))}</div>`).join(''); return `<div class="reactions-row">${badges}</div>${whoLines}`; }
     function toggleCompReveal(event, elId) { event.stopPropagation(); document.getElementById(elId)?.classList.toggle('open'); }
     function renderShows() {
       const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim(), year = document.getElementById('yearFilter')?.value || 'ALL', sortMode = document.getElementById('sortFilter')?.value || 'RECENT';
@@ -383,10 +382,13 @@
         filtered.forEach(s => { const key = normTitle(s.title); if (!groupsMap.has(key)) groupsMap.set(key, { title: s.title, theatre: s.theatre, director: s.director, genres: getGenresArray(s), poster: s.poster, latestDate: s.date || '', entries: [] }); const g = groupsMap.get(key); if (!g.theatre && s.theatre) g.theatre = s.theatre; if (!g.director && s.director) g.director = s.director; const sg = getGenresArray(s); if (sg.length) g.genres = [...new Set([...g.genres, ...sg])]; if (!g.poster && s.poster) g.poster = s.poster; if ((s.date || '') > g.latestDate) g.latestDate = s.date || ''; g.entries.push(s); });
         const groups = Array.from(groupsMap.values());
         groups.forEach(g => { const rated = g.entries.filter(e => isRated(e)); g.avgRating = rated.length ? rated.reduce((a, b) => a + getNumericRating(b), 0) / rated.length : -99; });
-        if (sortMode === 'TOP') groups.sort((a, b) => b.avgRating - a.avgRating || b.latestDate.localeCompare(a.latestDate)); else if (sortMode === 'LOW') groups.sort((a, b) => (a.avgRating === -99 ? 99 : a.avgRating) - (b.avgRating === -99 ? 99 : b.avgRating) || b.latestDate.localeCompare(a.latestDate)); else groups.sort((a, b) => (b.latestDate || '').localeCompare(a.latestDate || ''));
+        if (sortMode === 'TOP') groups.sort((a, b) => b.avgRating - a.avgRating || b.latestDate.localeCompare(a.latestDate));
+        else if (sortMode === 'LOW') groups.sort((a, b) => (a.avgRating === -99 ? 99 : a.avgRating) - (b.avgRating === -99 ? 99 : b.avgRating) || b.latestDate.localeCompare(a.latestDate));
+        else if (sortMode === 'OLDEST') groups.sort((a, b) => (a.latestDate || '9999-99-99').localeCompare(b.latestDate || '9999-99-99'));
+        else groups.sort((a, b) => (b.latestDate || '').localeCompare(a.latestDate || ''));
         let html = '', lastDateLabel = '';
         groups.forEach(g => {
-          const dateLabel = g.latestDate ? formatDateGreek(g.latestDate) : 'Χωρίς ημερομηνία παράστασης'; if (sortMode === 'RECENT' && dateLabel !== lastDateLabel) { html += `<div class="date-header"><span>${dateLabel}</span></div>`; lastDateLabel = dateLabel; }
+          const dateLabel = g.latestDate ? formatDateGreek(g.latestDate) : 'Χωρίς ημερομηνία παράστασης'; if ((sortMode === 'RECENT' || sortMode === 'OLDEST') && dateLabel !== lastDateLabel) { html += `<div class="date-header"><span>${dateLabel}</span></div>`; lastDateLabel = dateLabel; }
           const posterHtml = g.poster ? `<img src="${g.poster}" class="show-poster" alt="" />` : `<div class="show-poster">🎭</div>`;
           const metaText = [g.theatre, g.director].filter(Boolean).join(' • ') || '—'; const genresHtml = g.genres.length ? `<div class="genre-tags">${g.genres.slice(0, 4).map(x => `<span class="genre-tag">${escapeHtml(x)}</span>`).join('')}</div>` : '';
           const myEntry = g.entries.find(e => isMine(e)), sourceEntry = myEntry || g.entries[0];
@@ -396,9 +398,12 @@
         });
         container.innerHTML = html; return;
       }
-      if (sortMode === 'TOP') filtered.sort((a, b) => (isRated(b) ? getNumericRating(b) : -99) - (isRated(a) ? getNumericRating(a) : -99) || (b.date || '').localeCompare(a.date || '')); else if (sortMode === 'LOW') filtered.sort((a, b) => (isRated(a) ? getNumericRating(a) : 99) - (isRated(b) ? getNumericRating(b) : 99) || (b.date || '').localeCompare(a.date || '')); else filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (sortMode === 'TOP') filtered.sort((a, b) => (isRated(b) ? getNumericRating(b) : -99) - (isRated(a) ? getNumericRating(a) : -99) || (b.date || '').localeCompare(a.date || ''));
+      else if (sortMode === 'LOW') filtered.sort((a, b) => (isRated(a) ? getNumericRating(a) : 99) - (isRated(b) ? getNumericRating(b) : 99) || (b.date || '').localeCompare(a.date || ''));
+      else if (sortMode === 'OLDEST') filtered.sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
+      else filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       let html = '', lastDateLabel = '';
-      filtered.forEach(s => { const dateLabel = s.date ? formatDateGreek(s.date) : 'Χωρίς ημερομηνία παράστασης'; if (sortMode === 'RECENT' && dateLabel !== lastDateLabel) { html += `<div class="date-header"><span>${dateLabel}</span></div>`; lastDateLabel = dateLabel; } const posterHtml = s.poster ? `<img src="${s.poster}" class="show-poster" alt="" />` : `<div class="show-poster">🎭</div>`; const metaText = [s.theatre, s.director].filter(Boolean).join(' • ') || '—'; const sg = getGenresArray(s); const genresHtml = sg.length ? `<div class="genre-tags">${sg.slice(0, 4).map(x => `<span class="genre-tag">${escapeHtml(x)}</span>`).join('')}</div>` : ''; const hasComp = s.companions && s.companions.length; const compId = `comp-single-${s.id}`; const compBtn = hasComp ? `<button type="button" class="comp-toggle-btn" title="Δες παρέα" onclick="toggleCompReveal(event, '${escapeHtml(compId)}')">👥</button>` : ''; const compBox = hasComp ? `<div class="comp-reveal" id="${escapeHtml(compId)}" onclick="event.stopPropagation()">Παρέα: ${escapeHtml(s.companions.join(', '))}</div>` : ''; const starsText = formatRatingBadge(s.rating), mine = isMine(s); const myAlreadyHas = getMyShows().some(ms => normTitle(ms.title) === normTitle(s.title)); html += `<div class="show-card ${mine ? 'editable' : ''}" ${mine ? `onclick="openModal('${escapeHtml(s.id)}')"` : ''}>${posterHtml}<div class="show-info"><div class="show-title-row"><div class="show-title">${escapeHtml(s.title || 'Χωρίς τίτλο')}</div>${compBtn}${s.isPrivate ? '<span class="private-badge">🔒 Ιδιωτικό</span>' : ''}</div><div class="show-meta">${escapeHtml(metaText)}</div>${genresHtml}${compBox}${s.notes ? `<div class="comments-box" onclick="event.stopPropagation()"><div class="comment-text">${escapeHtml(s.notes)}</div>${renderReactionsBadges(s)}</div>` : ''}</div><div class="show-right">${starsText ? `<div class="stars-badge">${starsText}</div>` : ''}${mine ? '<span class="chevron">›</span>' : (!myAlreadyHas ? `<button type="button" class="btn-copy-me" onclick="event.stopPropagation(); copyShowToMine('${escapeHtml(s.id)}')">➕ Και εγώ</button>` : '')}</div></div>`; });
+      filtered.forEach(s => { const dateLabel = s.date ? formatDateGreek(s.date) : 'Χωρίς ημερομηνία παράστασης'; if ((sortMode === 'RECENT' || sortMode === 'OLDEST') && dateLabel !== lastDateLabel) { html += `<div class="date-header"><span>${dateLabel}</span></div>`; lastDateLabel = dateLabel; } const posterHtml = s.poster ? `<img src="${s.poster}" class="show-poster" alt="" />` : `<div class="show-poster">🎭</div>`; const metaText = [s.theatre, s.director].filter(Boolean).join(' • ') || '—'; const sg = getGenresArray(s); const genresHtml = sg.length ? `<div class="genre-tags">${sg.slice(0, 4).map(x => `<span class="genre-tag">${escapeHtml(x)}</span>`).join('')}</div>` : ''; const hasComp = s.companions && s.companions.length; const compId = `comp-single-${s.id}`; const compBtn = hasComp ? `<button type="button" class="comp-toggle-btn" title="Δες παρέα" onclick="toggleCompReveal(event, '${escapeHtml(compId)}')">👥</button>` : ''; const compBox = hasComp ? `<div class="comp-reveal" id="${escapeHtml(compId)}" onclick="event.stopPropagation()">Παρέα: ${escapeHtml(s.companions.join(', '))}</div>` : ''; const starsText = formatRatingBadge(s.rating), mine = isMine(s); const myAlreadyHas = getMyShows().some(ms => normTitle(ms.title) === normTitle(s.title)); html += `<div class="show-card ${mine ? 'editable' : ''}" ${mine ? `onclick="openModal('${escapeHtml(s.id)}')"` : ''}>${posterHtml}<div class="show-info"><div class="show-title-row"><div class="show-title">${escapeHtml(s.title || 'Χωρίς τίτλο')}</div>${compBtn}${s.isPrivate ? '<span class="private-badge">🔒 Ιδιωτικό</span>' : ''}</div><div class="show-meta">${escapeHtml(metaText)}</div>${genresHtml}${compBox}${s.notes ? `<div class="comments-box" onclick="event.stopPropagation()"><div class="comment-text">${escapeHtml(s.notes)}</div>${renderReactionsBadges(s)}</div>` : ''}</div><div class="show-right">${starsText ? `<div class="stars-badge">${starsText}</div>` : ''}${mine ? '<span class="chevron">›</span>' : (!myAlreadyHas ? `<button type="button" class="btn-copy-me" onclick="event.stopPropagation(); copyShowToMine('${escapeHtml(s.id)}')">➕ Και εγώ</button>` : '')}</div></div>`; });
       container.innerHTML = html;
     }
     function copyShowToMine(sourceId) { if (!currentUser) { openIdentityModal(); return; } const s = getFeedShows().find(x => x.id === sourceId); if (!s) return; openModal(); document.getElementById('fTitle').value = s.title || ''; document.getElementById('fDate').value = s.date || ''; document.getElementById('fTheatre').value = s.theatre || ''; document.getElementById('fDirector').value = s.director || ''; document.getElementById('fLink').value = s.link || ''; document.getElementById('fNotes').value = ''; selectedGenres = getGenresArray(s); renderGenreDropdown('show'); currentRating = 0; const compSet = new Set(); if (s.author && norm(s.author) !== norm(currentUser)) compSet.add(s.author.trim()); (s.companions || []).forEach(c => { if (norm(c) !== norm(currentUser) && norm(c) !== 'σολο') compSet.add(c); }); selectedCompanions = Array.from(compSet); currentPosterBase64 = s.poster || ''; document.getElementById('fPosterUrl').value = (s.poster && s.poster.startsWith('http')) ? s.poster : ''; updatePosterPreview(s.poster || ''); renderStarPicker(); renderCompanionChips(); }
@@ -454,7 +459,108 @@
     function renderRanking(elId, items, filterType, isPerson) { const map = new Map(); items.forEach(raw => { const key = norm(raw); if (!key) return; const label = isPerson ? canonicalLabel(raw) : String(raw).trim().replace(/\s+/g, ' '); if (!map.has(key)) map.set(key, { label, count: 0 }); map.get(key).count += 1; }); const sorted = Array.from(map.values()).sort((a, b) => b.count - a.count); const el = document.getElementById(elId); el.innerHTML = sorted.length ? sorted.map(item => `<div class="rank-row ${filterType ? 'clickable' : ''}" ${filterType ? `onclick="openStatDetail('${filterType}', '${escapeHtml(item.label)}')"` : ''}><span>${escapeHtml(item.label)}${filterType ? ' <span style="color:var(--muted); font-size:0.75rem;">›</span>' : ''}</span><span class="rank-count">${item.count}</span></div>`).join('') : `<div style="color:var(--muted); font-size:0.85rem;">Δεν υπάρχουν δεδομένα ακόμα.</div>`; }
     function openStatDetail(type, value) { const shows = getMyShows().filter(s => norm(s[type]) === norm(value)).sort((a, b) => (b.date || '').localeCompare(a.date || '')); document.getElementById('statDetailTitle').textContent = `${type === 'theatre' ? '🏛️' : '🎬'} ${value} (${shows.length})`; document.getElementById('statDetailList').innerHTML = shows.map(s => `<div class="rank-row" style="flex-direction:column; gap:3px; padding:9px 4px;"><div style="display:flex; justify-content:space-between;"><strong>${escapeHtml(s.title || 'Χωρίς τίτλο')}</strong><span style="color:var(--gold); font-size:0.8rem;">${formatRatingBadge(s.rating)}</span></div><div style="font-size:0.78rem; color:var(--muted);">${s.date ? formatDateGreek(s.date) : 'Χωρίς ημερομηνία'}</div></div>`).join(''); document.getElementById('statDetailModal').classList.add('open'); }
     function closeStatDetailModal() { document.getElementById('statDetailModal').classList.remove('open'); }
-    async function generateWrapped() { const wyEl = document.getElementById('wrappedYear'), ownerEl = document.getElementById('wrappedOwner'), canvas = document.getElementById('wrappedCanvas'); if (!wyEl || !canvas) return; const shows = getMyShows(), year = wyEl.value, ownerName = ownerEl?.value.trim() || '', yearShows = shows.filter(s => s.date && s.date.startsWith(year)); const ctx = canvas.getContext('2d'), W = 900, H = 1125; canvas.width = W; canvas.height = H; const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#581122'); grad.addColorStop(0.5, '#3b0a16'); grad.addColorStop(1, '#1d050b'); ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(212,175,55,0.5)'; ctx.lineWidth = 4; roundRectPath(ctx, 22, 22, W - 44, H - 44, 28); ctx.stroke(); ctx.save(); ctx.textAlign = 'right'; ctx.fillStyle = '#F7E7CE'; ctx.font = '700 41px Georgia, serif'; ctx.fillText('The Culturiares', 855, 102); if (ownerName) { ctx.fillStyle = '#E6C27A'; ctx.font = 'italic 600 25px Georgia, serif'; ctx.fillText(`by ${ownerName}`, 855, 138); ctx.fillStyle = '#D4AF37'; ctx.font = '900 54px Georgia, serif'; ctx.fillText(year, 855, 194); } else { ctx.fillStyle = '#D4AF37'; ctx.font = '900 60px Georgia, serif'; ctx.fillText(year, 855, 168); } ctx.restore(); const ratedYear = yearShows.filter(s => isRated(s)), avg = ratedYear.length ? (ratedYear.reduce((a, b) => a + getNumericRating(b), 0) / ratedYear.length).toFixed(1) : '—'; const boxes = [{ num: yearShows.length, label: 'ΠΑΡΑΣΤΑΣΕΙΣ' }, { num: yearShows.filter(s => s.rating === 5).length, label: '5 ΑΣΤΕΡΙΑ' }, { num: new Set(yearShows.map(s => norm(s.theatre)).filter(Boolean)).size, label: 'ΘΕΑΤΡΑ' }, { num: new Set(yearShows.map(s => norm(s.director)).filter(Boolean)).size, label: 'ΣΚΗΝΟΘΕΤΕΣ' }, { num: new Set(yearShows.flatMap(s => s.companions || []).filter(c => norm(c) !== 'σολο').map(c => norm(c))).size, label: 'ΠΑΡΕΑ' }, { num: avg, label: 'Μ.Ο. ★' }]; const gridStartY = ownerName ? 228 : 206; boxes.forEach((b, i) => { const bx = 485 + (i % 2) * 195, by = gridStartY + Math.floor(i / 2) * 140; roundRect(ctx, bx, by, 180, 122, 20, '#fffdf7'); ctx.fillStyle = '#3b0a16'; ctx.font = '800 45px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.num, bx + 90, by + 64); ctx.fillStyle = '#78350f'; ctx.font = '700 17px sans-serif'; ctx.fillText(b.label, bx + 90, by + 96); }); ctx.textAlign = 'left'; const topShows = [...yearShows].sort((a, b) => (isRated(b) ? getNumericRating(b) : -99) - (isRated(a) ? getNumericRating(a) : -99)).slice(0, 5); const slots = [{ x: 45, y: 55, w: 410, h: 430 }, { x: 45, y: 505, w: 197, h: 270 }, { x: 258, y: 505, w: 197, h: 270 }, { x: 45, y: 795, w: 197, h: 270 }, { x: 258, y: 795, w: 197, h: 270 }]; for (let i = 0; i < slots.length; i++) { const sl = slots[i]; roundRect(ctx, sl.x, sl.y, sl.w, sl.h, 16, '#260810'); if (topShows[i]?.poster) { try { const img = await loadImgSafe(topShows[i].poster); ctx.save(); roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 16); ctx.clip(); ctx.drawImage(img, sl.x, sl.y, sl.w, sl.h); ctx.restore(); } catch (e) {} } } }
+    async function generateWrapped() {
+      const wyEl = document.getElementById('wrappedYear'), ownerEl = document.getElementById('wrappedOwner'), canvas = document.getElementById('wrappedCanvas');
+      if (!wyEl || !canvas) return;
+      const shows = getMyShows(), year = wyEl.value, ownerName = ownerEl?.value.trim() || '', yearShows = shows.filter(s => s.date && s.date.startsWith(year));
+      const ctx = canvas.getContext('2d'), W = 900, H = 1125; canvas.width = W; canvas.height = H;
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#581122'); grad.addColorStop(0.5, '#3b0a16'); grad.addColorStop(1, '#1d050b');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(212,175,55,0.5)'; ctx.lineWidth = 4; roundRectPath(ctx, 22, 22, W - 44, H - 44, 28); ctx.stroke();
+      ctx.save(); ctx.textAlign = 'right';
+      ctx.fillStyle = '#F7E7CE'; ctx.font = '700 41px Georgia, serif'; ctx.fillText('The Culturiares', 855, 102);
+      if (ownerName) {
+        ctx.fillStyle = '#E6C27A'; ctx.font = 'italic 600 25px Georgia, serif'; ctx.fillText(`by ${ownerName}`, 855, 138);
+        ctx.fillStyle = '#D4AF37'; ctx.font = '900 54px Georgia, serif'; ctx.fillText(year, 855, 194);
+      } else {
+        ctx.fillStyle = '#D4AF37'; ctx.font = '900 60px Georgia, serif'; ctx.fillText(year, 855, 168);
+      }
+      ctx.restore();
+      const ratedYear = yearShows.filter(s => isRated(s)), avg = ratedYear.length ? (ratedYear.reduce((a, b) => a + getNumericRating(b), 0) / ratedYear.length).toFixed(1) : '—';
+      const boxes = [
+        { num: yearShows.length, label: 'ΠΑΡΑΣΤΑΣΕΙΣ' },
+        { num: yearShows.filter(s => s.rating === 5).length, label: '5 ΑΣΤΕΡΙΑ' },
+        { num: new Set(yearShows.map(s => norm(s.theatre)).filter(Boolean)).size, label: 'ΘΕΑΤΡΑ' },
+        { num: new Set(yearShows.map(s => norm(s.director)).filter(Boolean)).size, label: 'ΣΚΗΝΟΘΕΤΕΣ' },
+        { num: new Set(yearShows.flatMap(s => s.companions || []).filter(c => norm(c) !== 'σολο').map(c => norm(c))).size, label: 'ΠΑΡΕΑ' },
+        { num: avg, label: 'Μ.Ο. ★' }
+      ];
+      const gridStartY = ownerName ? 228 : 206;
+      boxes.forEach((b, i) => {
+        const bx = 485 + (i % 2) * 195, by = gridStartY + Math.floor(i / 2) * 140;
+        roundRect(ctx, bx, by, 180, 122, 20, '#fffdf7');
+        ctx.fillStyle = '#3b0a16'; ctx.font = '800 45px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.num, bx + 90, by + 64);
+        ctx.fillStyle = '#78350f'; ctx.font = '700 17px sans-serif'; ctx.fillText(b.label, bx + 90, by + 96);
+      });
+      // Monthly chart card ("ΑΝΑ ΜΗΝΑ")
+      const chartX = 485, chartY = gridStartY + 3 * 140 + 6, chartW = 375, chartH = 1070 - chartY;
+      roundRect(ctx, chartX, chartY, chartW, chartH, 20, '#fffdf7');
+      ctx.fillStyle = '#3b0a16'; ctx.font = '800 18px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('ΑΝΑ ΜΗΝΑ', chartX + 20, chartY + 32);
+      const monthCounts = new Array(12).fill(0);
+      yearShows.forEach(s => { if (s.date) { const m = parseInt(s.date.slice(5, 7), 10) - 1; if (m >= 0 && m < 12) monthCounts[m]++; } });
+      const maxM = Math.max(1, ...monthCounts);
+      const mLabels = ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'];
+      const barAreaY = chartY + 48, barAreaH = chartH - 84, barW = 14, gap = (chartW - 40 - 12 * barW) / 11;
+      for (let m = 0; m < 12; m++) {
+        const bx = chartX + 20 + m * (barW + gap);
+        const bh = monthCounts[m] > 0 ? Math.max(12, (monthCounts[m] / maxM) * barAreaH) : 0;
+        if (bh > 0) {
+          roundRect(ctx, bx, barAreaY + barAreaH - bh, barW, bh, 6, '#7f1d1d');
+        }
+        ctx.fillStyle = '#3b0a16'; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(mLabels[m], bx + barW / 2, chartY + chartH - 14);
+      }
+      ctx.textAlign = 'left';
+      const topShows = [...yearShows].sort((a, b) => (isRated(b) ? getNumericRating(b) : -99) - (isRated(a) ? getNumericRating(a) : -99)).slice(0, 5);
+      const slots = [
+        { x: 45, y: 55, w: 410, h: 430 },
+        { x: 45, y: 505, w: 197, h: 270 },
+        { x: 258, y: 505, w: 197, h: 270 },
+        { x: 45, y: 795, w: 197, h: 270 },
+        { x: 258, y: 795, w: 197, h: 270 }
+      ];
+      for (let i = 0; i < slots.length; i++) {
+        const sl = slots[i];
+        roundRect(ctx, sl.x, sl.y, sl.w, sl.h, 16, '#260810');
+        const show = topShows[i];
+        if (show) {
+          if (show.poster) {
+            try {
+              const img = await loadImgSafe(show.poster);
+              ctx.save();
+              roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 16);
+              ctx.clip();
+              // Draw blurred background cover
+              ctx.filter = 'blur(12px) brightness(0.45)';
+              const coverScale = Math.max(sl.w / img.width, sl.h / img.height);
+              const cw = img.width * coverScale, ch = img.height * coverScale;
+              ctx.drawImage(img, sl.x + (sl.w - cw) / 2, sl.y + (sl.h - ch) / 2, cw, ch);
+              ctx.filter = 'none';
+              // Draw crisp contained foreground image
+              const containScale = Math.min(sl.w / img.width, sl.h / img.height);
+              const dw = img.width * containScale, dh = img.height * containScale;
+              ctx.drawImage(img, sl.x + (sl.w - dw) / 2, sl.y + (sl.h - dh) / 2, dw, dh);
+              // Bottom gradient + star badge
+              const bGrad = ctx.createLinearGradient(0, sl.y + sl.h - 56, 0, sl.y + sl.h);
+              bGrad.addColorStop(0, 'rgba(0,0,0,0)');
+              bGrad.addColorStop(1, 'rgba(0,0,0,0.82)');
+              ctx.fillStyle = bGrad;
+              ctx.fillRect(sl.x, sl.y + sl.h - 56, sl.w, 56);
+              ctx.restore();
+            } catch (e) {}
+          }
+          if (isRated(show)) {
+            const rLabel = show.rating === -1 ? '💩 0/5' : `${show.rating}★`;
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '800 18px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(rLabel, sl.x + 12, sl.y + sl.h - 14);
+          }
+        }
+      }
+    }
     function roundRect(ctx, x, y, w, h, r, fill) { roundRectPath(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
     function roundRectPath(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
     function loadSingleImg(src, useCors) { return new Promise((res, rej) => { const img = new Image(); if (useCors) img.crossOrigin = 'anonymous'; img.onload = () => res(img); img.onerror = rej; img.src = src; }); }
@@ -463,7 +569,32 @@
     function exportData() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ shows: getMyShows(), savedCompanions }, null, 2)], { type: 'application/json' })); a.download = `the_culturiares_backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
     function importData(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = e => { try { const data = JSON.parse(e.target.result); if (Array.isArray(data.shows)) { const ids = new Set(localShows.map(s => s.id)); data.shows.forEach(s => { if (!ids.has(s.id)) localShows.push(s); }); } if (Array.isArray(data.savedCompanions)) savedCompanions = [...new Set([...savedCompanions, ...data.savedCompanions])]; saveLocalState(); renderShows(); renderStats(); } catch (err) { alert('Μη έγκυρο αρχείο backup.'); } }; reader.readAsText(file); }
     function escapeHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-    function initApp() { createSnowflakes(); try { const oi = document.getElementById('wrappedOwner'); if (oi) oi.value = localStorage.getItem(OWNER_KEY) || currentUser || ''; } catch (e) {} updateUserBadge(); populateYearFilters(); renderMemberPills(); renderShows(); renderUpcoming(); updateDatalists(); checkMigrationBanner(); checkCleanupBanner(); if (auth) { if (auth.currentUser) { setAuthFlag(true); setAuthScreenVisible(false); startCloudListeners(); } else if (!hasAuthFlag()) setAuthScreenVisible(true); else authCheckTimer = setTimeout(() => { if (!auth.currentUser) setAuthScreenVisible(true); }, 900); auth.onAuthStateChanged(user => { clearTimeout(authCheckTimer); if (user) { setAuthFlag(true); setAuthScreenVisible(false); startCloudListeners(); if (!currentUser) setTimeout(() => openIdentityModal(), 350); } else { setAuthFlag(false); stopCloudListeners(); setAuthScreenVisible(true); } }); } }
+    function initApp() {
+      createSnowflakes();
+      try { const oi = document.getElementById('wrappedOwner'); if (oi) oi.value = localStorage.getItem(OWNER_KEY) || currentUser || ''; } catch (e) {}
+      updateUserBadge(); populateYearFilters(); renderMemberPills(); renderShows(); renderUpcoming(); updateDatalists(); checkMigrationBanner(); checkCleanupBanner();
+      if (auth) {
+        if (auth.currentUser || hasAuthFlag()) {
+          setAuthScreenVisible(false);
+          if (auth.currentUser) startCloudListeners();
+        } else {
+          setAuthScreenVisible(true);
+        }
+        auth.onAuthStateChanged(user => {
+          clearTimeout(authCheckTimer);
+          if (user) {
+            setAuthFlag(true);
+            setAuthScreenVisible(false);
+            startCloudListeners();
+            if (!currentUser) setTimeout(() => openIdentityModal(), 350);
+          } else {
+            setAuthFlag(false);
+            stopCloudListeners();
+            setAuthScreenVisible(true);
+          }
+        });
+      }
+    }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp); else initApp();
   </script>
 </body>
