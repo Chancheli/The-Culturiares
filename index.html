@@ -1,4 +1,409 @@
-function renderUpcomingCard(u) {
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>The Culturiares</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="The Culturiares" />
+  <meta name="theme-color" content="#0f1115" />
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b21;
+      --card-hover: #21252e;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #4ade80;
+      --accent-soft: rgba(74, 222, 128, 0.14);
+      --gold: #fbbf24;
+      --danger: #ef4444;
+      --border: #2a2f3a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 115px;
+      overflow-x: hidden;
+    }
+    .snow-container { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+    .snowflake { position: absolute; top: -20px; color: rgba(255, 255, 255, 0.45); user-select: none; animation: snowFall linear infinite; }
+    @keyframes snowFall {
+      0% { transform: translateY(-20px) translateX(0); opacity: 0; }
+      10% { opacity: 0.55; }
+      100% { transform: translateY(105vh) translateX(18px); opacity: 0.12; }
+    }
+    .auth-screen { display: none; position: fixed; inset: 0; background: radial-gradient(circle at top, #581122 0%, #260810 45%, #0f1115 100%); z-index: 20000; align-items: center; justify-content: center; padding: 20px; }
+    .auth-screen.visible { display: flex; }
+    .auth-card { width: 100%; max-width: 380px; background: rgba(24, 27, 33, 0.94); border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 20px; padding: 28px 22px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); }
+    .auth-logo { font-size: 2.8rem; margin-bottom: 6px; }
+    .auth-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.65rem; color: #f7e7ce; margin: 0 0 6px; }
+    .auth-subtitle { font-size: 0.86rem; color: var(--muted); margin: 0 0 20px; line-height: 1.45; }
+    .auth-input { width: 100%; background: #101318; border: 1px solid var(--border); color: var(--text); padding: 13px 14px; border-radius: 12px; font-size: 1rem; text-align: center; margin-bottom: 12px; }
+    .auth-btn { width: 100%; background: var(--accent); color: #062814; border: none; border-radius: 12px; padding: 13px; font-size: 1rem; font-weight: 800; cursor: pointer; }
+    .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .auth-error { color: #fca5a5; font-size: 0.82rem; margin-top: 10px; min-height: 18px; }
+    .auth-foot { font-size: 0.72rem; color: var(--muted); margin-top: 14px; }
+    .topbar { position: sticky; top: 0; z-index: 50; background: rgba(15, 17, 21, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .topbar h1 { margin: 0; font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .festive-holly { font-size: 1rem; }
+    .subtitle { font-size: 0.76rem; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .sync-dot.offline { background: var(--gold); }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; }
+    .user-pill-top { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 7px 11px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .btn-add-top { background: var(--accent); color: #062814; border: none; border-radius: 999px; padding: 8px 13px; font-size: 0.82rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .view { display: none; padding: 14px; max-width: 720px; margin: 0 auto; position: relative; z-index: 2; }
+    .view.active { display: block; }
+    .migration-banner { display: none; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; align-items: center; justify-content: space-between; gap: 10px; }
+    .migration-banner.show { display: flex; }
+    .migration-banner p { margin: 0; font-size: 0.8rem; color: #fde68a; line-height: 1.35; }
+    .btn-migrate { background: var(--gold); color: #1f1402; border: none; border-radius: 8px; padding: 7px 11px; font-size: 0.78rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .search-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+    .search-bar input, .search-bar select { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; }
+    .search-bar input { flex: 1; min-width: 0; }
+    .filter-strip { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .member-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; flex: 1; }
+    .member-pill { background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .member-pill.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(74, 222, 128, 0.45); }
+    .sort-select { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; }
+    .date-header, .upcoming-section-title { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 16px 2px 8px; display: flex; justify-content: space-between; align-items: center; }
+    .show-card, .upcoming-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; display: flex; gap: 12px; align-items: flex-start; }
+    .show-card.editable { cursor: pointer; transition: background 0.15s; }
+    .show-card.editable:hover { background: var(--card-hover); }
+    .show-poster { width: 62px; height: 86px; border-radius: 9px; object-fit: cover; background: #232833; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+    .poster-link-wrap { position: relative; display: block; flex-shrink: 0; text-decoration: none; }
+    .poster-link-hint { position: absolute; bottom: 3px; right: 3px; background: rgba(0,0,0,0.75); color: #fff; font-size: 0.6rem; padding: 1px 4px; border-radius: 4px; }
+    .show-info { flex: 1; min-width: 0; }
+    .show-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .show-title { font-weight: 800; font-size: 0.98rem; color: #f9fafb; }
+    .show-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .private-badge { font-size: 0.68rem; background: rgba(251, 191, 36, 0.15); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 999px; padding: 1px 7px; font-weight: 700; }
+    .genre-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .genre-tag { font-size: 0.68rem; background: rgba(255,255,255,0.06); color: #d1d5db; border: 1px solid var(--border); padding: 2px 7px; border-radius: 999px; }
+    .comments-box { margin-top: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .comment-line { padding: 5px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.09); position: relative; }
+    .comment-line:last-child { border-bottom: none; padding-bottom: 0; }
+    .comment-line:first-child { padding-top: 0; }
+    .comment-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.8rem; }
+    .comment-author { font-weight: 700; color: #e5e7eb; display: inline-flex; align-items: center; gap: 5px; }
+    .comment-author.mine { color: var(--accent); }
+    .comment-rating { color: var(--gold); font-size: 0.76rem; white-space: nowrap; }
+    .comment-text { font-size: 0.81rem; color: #d1d5db; margin-top: 2px; line-height: 1.38; word-break: break-word; }
+    .comp-toggle-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; font-size: 0.72rem; cursor: pointer; color: var(--text); }
+    .comp-reveal { display: none; margin-top: 3px; font-size: 0.73rem; color: var(--accent); background: rgba(74, 222, 128, 0.08); border-radius: 6px; padding: 2px 7px; }
+    .comp-reveal.open { display: block; }
+    .reactions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+    .reaction-badge { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 1px 7px; font-size: 0.74rem; cursor: pointer; }
+    .reaction-badge.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .reaction-trigger-btn { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #9ca3af; border-radius: 999px; padding: 1px 7px; font-size: 0.74rem; cursor: pointer; line-height: 1.25; }
+    .reaction-who { display: none; margin-top: 4px; font-size: 0.72rem; color: #fde68a; background: rgba(251, 191, 36, 0.1); border-radius: 6px; padding: 3px 7px; }
+    .reaction-who.open { display: block; }
+    .longpress-picker { display: none; position: fixed; z-index: 15000; background: #1f2430; border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px; gap: 6px; box-shadow: 0 12px 30px rgba(0,0,0,0.65); }
+    .longpress-picker.open { display: flex; }
+    .longpress-picker button { background: none; border: none; font-size: 1.25rem; padding: 2px 5px; cursor: pointer; }
+    .show-right { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; flex-shrink: 0; }
+    .avg-badge { color: var(--gold); font-size: 0.8rem; font-weight: 800; white-space: nowrap; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.25); padding: 3px 7px; border-radius: 8px; }
+    .stars-badge { color: var(--gold); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+    .chevron { color: var(--muted); font-size: 1.2rem; }
+    .btn-copy-me { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(74, 222, 128, 0.35); border-radius: 8px; padding: 5px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .genre-dropdown { position: relative; }
+    .genre-dropdown-btn { width: 100%; background: #101318; border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 9px; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left; }
+    .genre-dropdown-btn .label-text.placeholder { color: var(--muted); }
+    .genre-dropdown-menu { display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #181b21; border: 1px solid var(--border); border-radius: 10px; max-height: 230px; overflow-y: auto; z-index: 40; box-shadow: 0 12px 28px rgba(0,0,0,0.6); padding: 6px; }
+    .genre-dropdown-menu.open { display: block; }
+    .genre-option { padding: 8px 10px; border-radius: 7px; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .genre-option:hover { background: rgba(255,255,255,0.06); }
+    .genre-option.selected { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .upcoming-body { flex: 1; min-width: 0; }
+    .upcoming-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+    .countdown-badge { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(74, 222, 128, 0.35); font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+    .countdown-badge.wishlist { background: rgba(156,163,175,0.14); color: #d1d5db; border-color: var(--border); }
+    .countdown-badge.past { background: rgba(251,191,36,0.14); color: var(--gold); border-color: rgba(251,191,36,0.35); }
+    .upcoming-seats { font-size: 0.8rem; color: #fde68a; background: rgba(251,191,36,0.08); padding: 4px 8px; border-radius: 6px; margin-top: 5px; }
+    .interest-row { margin-top: 8px; }
+    .interest-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .interest-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .interest-chip { background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+    .interest-chip.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .upcoming-seen-by { font-size: 0.75rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+    .upcoming-actions { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+    .btn-seen-it { background: var(--accent); color: #062814; border: none; border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+    .btn-seen-it.done { background: rgba(74,222,128,0.15); color: var(--accent); border: 1px solid rgba(74,222,128,0.35); }
+    .btn-mini { background: #252a34; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+    .empty-state { text-align: center; padding: 50px 20px; color: var(--muted); }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 10px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .stat-num { font-size: 1.7rem; font-weight: 800; color: var(--accent); }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+    .section-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .section-card h3 { margin: 0 0 10px; font-size: 0.95rem; color: #e5e7eb; }
+    .rank-row { display: flex; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 0.88rem; border-radius: 6px; }
+    .rank-row.clickable { cursor: pointer; }
+    .rank-row.clickable:hover { background: rgba(255,255,255,0.05); }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-count { font-weight: 700; color: var(--accent); }
+    .wrapped-controls { display: flex; gap: 10px; margin-bottom: 10px; }
+    .wrapped-owner-row { margin-bottom: 12px; }
+    .wrapped-controls select, .wrapped-owner-row input, .btn-primary, .btn-secondary, .btn-danger { padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.92rem; border: none; cursor: pointer; }
+    .wrapped-controls select, .wrapped-owner-row input { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .wrapped-owner-row input { width: 100%; font-weight: 500; font-size: 0.88rem; }
+    .btn-primary { background: var(--accent); color: #062814; flex: 1; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+    .btn-clear-note { background: transparent; border: none; color: #fca5a5; font-size: 0.74rem; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; }
+    .label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .label-row label { margin-bottom: 0 !important; }
+    #wrappedCanvas { width: 100%; max-width: 420px; display: block; margin: 0 auto 14px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #14171d; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 10px calc(24px + env(safe-area-inset-bottom)) 10px; z-index: 9999; }
+    .nav-btn { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.72rem; font-weight: 600; cursor: pointer; padding: 6px 8px; flex: 1; }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn span.icon { font-size: 1.25rem; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 10000; overflow-y: auto; padding: 16px; }
+    .modal-backdrop.open { display: block; }
+    .modal-content { background: #181b21; border: 1px solid var(--border); border-radius: 16px; max-width: 540px; margin: 0 auto 30px; padding: 18px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-header h2 { margin: 0; font-size: 1.15rem; }
+    .close-btn { background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
+    .form-group { margin-bottom: 13px; }
+    .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .form-group input[type="text"], .form-group input[type="date"], .form-group input[type="time"], .form-group input[type="url"], .form-group select, .form-group textarea { width: 100%; background: #101318; border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 9px; font-size: 0.95rem; font-family: inherit; }
+    .title-row { display: flex; gap: 8px; }
+    .btn-more { background: #252a34; color: #60a5fa; border: 1px solid #374151; border-radius: 9px; padding: 0 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .star-picker { display: flex; align-items: center; gap: 8px; font-size: 1.7rem; cursor: pointer; }
+    .star-picker span.star-btn { color: #374151; transition: color 0.1s; }
+    .star-picker span.star-btn.active { color: var(--gold); }
+    .zero-rating-btn { margin-left: 6px; background: #252a34; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .zero-rating-btn.active { background: rgba(239,68,68,0.2); color: #fca5a5; border-color: var(--danger); }
+    .chips-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip { background: #252a34; color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; }
+    .chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .add-companion-row { display: flex; gap: 6px; }
+    .poster-preview { width: 80px; height: 108px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); margin-top: 8px; display: none; }
+    .privacy-toggle { display: flex; align-items: center; justify-content: space-between; background: #101318; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+    .privacy-toggle-text { font-size: 0.88rem; font-weight: 700; }
+    .privacy-toggle-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .privacy-pill { padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(74,222,128,0.35); white-space: nowrap; }
+    .privacy-pill.private { background: rgba(251,191,36,0.14); color: var(--gold); border-color: rgba(251,191,36,0.35); }
+    .form-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .preset-names { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .logout-row { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; }
+    .btn-logout-link { background: none; border: none; color: var(--muted); font-size: 0.8rem; cursor: pointer; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="snow-container" id="snowContainer"></div>
+  <div class="longpress-picker" id="longpressPicker" onclick="event.stopPropagation()"></div>
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">🎭❄️</div>
+      <h1 class="auth-title">The Culturiares</h1>
+      <p class="auth-subtitle">Βάλε τον κωδικό της παρέας για να μπεις στο θεατρικό μας ημερολόγιο.</p>
+      <form onsubmit="handleGroupLogin(event)">
+        <input type="password" id="authPasswordInput" class="auth-input" placeholder="Κωδικός παρέας..." autocomplete="current-password" required />
+        <button type="submit" class="auth-btn" id="authSubmitBtn">Είσοδος</button>
+      </form>
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-foot">Κλειδωμένο με Firebase Authentication</div>
+    </div>
+  </div>
+  <header class="topbar">
+    <div>
+      <h1>🎭 The Culturiares <span class="festive-holly">🎄</span></h1>
+      <div class="subtitle"><span class="sync-dot offline" id="syncDot"></span><span id="totalCounter">0 παραστάσεις</span></div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="user-pill-top" id="userBadgeBtn" onclick="openIdentityModal()">👤 Ποια είσαι;</button>
+      <button type="button" class="btn-add-top" id="btnAddTop" onclick="handleTopAddClick()">+ Νέα</button>
+    </div>
+  </header>
+  <main id="view-shows" class="view active">
+    <div class="migration-banner" id="migrationBanner"><p id="migrationText">Έχεις παλιές παραστάσεις αποθηκευμένες τοπικά. Ανέβασέ τες στο cloud για να τις βλέπει η παρέα!</p><button type="button" class="btn-migrate" onclick="migrateLocalToCloud()">☁️ Ανέβασμα</button></div>
+    <div class="migration-banner" id="cleanupBanner"><p id="cleanupText">Βρέθηκαν διπλές / κενές καταχωρήσεις στο cloud. Θέλεις να καθαριστούν;</p><button type="button" class="btn-migrate" id="btnCleanup" onclick="cleanupDuplicatesAndEmpty()">🧹 Καθαρισμός</button></div>
+    <div class="search-bar"><input type="text" id="searchInput" oninput="renderShows()" placeholder="Αναζήτηση παράστασης, θεάτρου, παρέας..." /><select id="yearFilter" onchange="renderShows()"><option value="ALL">Όλα τα έτη</option></select></div>
+    <div class="filter-strip"><div class="member-pills" id="memberPills"></div><select class="sort-select" id="sortFilter" onchange="renderShows()"><option value="RECENT">⇅ Πρόσφατα</option><option value="TOP">★ Top Βαθμ.</option><option value="LOW">☆ Χαμηλότερη</option></select></div>
+    <div id="showsList"></div>
+  </main>
+  <main id="view-upcoming" class="view"><div id="upcomingList"></div></main>
+  <main id="view-stats" class="view">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="section-card"><h3>👯‍♀️ Παρέα (Με ποιες πήγα)</h3><div id="companionsStats"></div></div>
+    <div class="section-card"><h3>🏛️ Αγαπημένα Θέατρα (πάτα για λίστα)</h3><div id="theatresStats"></div></div>
+    <div class="section-card"><h3>🎬 Σκηνοθέτες (πάτα για λίστα)</h3><div id="directorsStats"></div></div>
+    <div class="section-card">
+      <h3>💾 Αντίγραφο Ασφαλείας (Backup)</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-top:0;">Κάνε εξαγωγή των προσωπικών σου παραστάσεων για ασφάλεια.</p>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-secondary" style="flex:1;" id="btnExport" onclick="exportData()">⬇️ Εξαγωγή (JSON)</button>
+        <label class="btn-secondary" style="flex:1; text-align:center;">⬆️ Εισαγωγή<input type="file" id="inputImport" accept=".json" onchange="importData(event)" style="display:none;" /></label>
+      </div>
+    </div>
+  </main>
+  <main id="view-wrapped" class="view">
+    <div class="wrapped-controls"><select id="wrappedYear" onchange="generateWrapped()"></select><button type="button" class="btn-primary" id="btnDownloadWrapped" onclick="downloadWrapped()">📤 Αποθήκευση / Κοινοποίηση</button></div>
+    <div class="wrapped-owner-row"><input type="text" id="wrappedOwner" oninput="onOwnerInput(this.value)" placeholder="Το όνομά σου (προαιρετικό — αν μείνει κενό δεν φαίνεται)" /></div>
+    <canvas id="wrappedCanvas" width="900" height="1125"></canvas>
+  </main>
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-view="shows" onclick="switchView('shows', this)"><span class="icon">🎭</span><span>Είδαμε</span></button>
+    <button type="button" class="nav-btn" data-view="upcoming" onclick="switchView('upcoming', this)"><span class="icon">📅</span><span>Προσεχώς</span></button>
+    <button type="button" class="nav-btn" data-view="stats" onclick="switchView('stats', this)"><span class="icon">📊</span><span>Στατιστικά</span></button>
+    <button type="button" class="nav-btn" data-view="wrapped" onclick="switchView('wrapped', this)"><span class="icon">✨</span><span>Wrapped</span></button>
+  </nav>
+  <div class="modal-backdrop" id="showModal">
+    <div class="modal-content">
+      <div class="modal-header"><h2 id="modalTitle">Νέα Παράσταση</h2><button type="button" class="close-btn" id="btnCloseModal" onclick="closeModal()">&times;</button></div>
+      <input type="hidden" id="showId" /><input type="hidden" id="fromUpcomingId" /><input type="hidden" id="editingAuthor" />
+      <div class="form-group"><label>Τίτλος Παράστασης</label><div class="title-row"><input type="text" id="fTitle" placeholder="π.χ. Ο Θάνατος του Εμποράκου" /><button type="button" class="btn-more" id="btnSearchMore" onclick="searchMoreCom('fTitle')">🔍 more.com</button></div></div>
+      <div class="form-group"><label>Ημερομηνία Παράστασης (προαιρετικό)</label><input type="date" id="fDate" /></div>
+      <div class="form-group"><label>Αφίσα (Φωτογραφία από κινητό ή Link εικόνας)</label><input type="file" id="fPosterFile" accept="image/*" onchange="handlePosterUpload(event, 'show')" style="margin-bottom:6px; font-size:0.85rem;" /><input type="url" id="fPosterUrl" oninput="previewPosterUrl('show')" placeholder="Ή επικόλληση URL αφίσας (https://...)" /><img id="posterPreview" class="poster-preview" alt="Προεπισκόπηση" /></div>
+      <div class="form-group"><label>Θέατρο / Σκηνή</label><input type="text" id="fTheatre" list="theatreList" placeholder="π.χ. Θέατρο Χορν" /><datalist id="theatreList"></datalist></div>
+      <div class="form-group"><label>Σκηνοθέτης</label><input type="text" id="fDirector" list="directorList" placeholder="π.χ. Γιώργος Νανούρης" /><datalist id="directorList"></datalist></div>
+      <div class="form-group"><label>Είδος Θεάτρου</label><div class="genre-dropdown"><button type="button" class="genre-dropdown-btn" onclick="toggleGenreDropdown('show')"><span class="label-text placeholder" id="genreBtnText">Επιλογή ειδών...</span><span>▾</span></button><div class="genre-dropdown-menu" id="genreDropdownMenu"></div></div></div>
+      <div class="form-group"><label>Με ποιους πήγα</label><div class="chips-container" id="companionChips"></div><div class="add-companion-row"><input type="text" id="newCompanionInput" placeholder="Προσθήκη ονόματος (π.χ. Μαρία)" /><button type="button" class="btn-secondary" id="btnAddCompanion" onclick="addNewCompanion()">+ Προσθήκη</button></div></div>
+      <div class="form-group"><label>Βαθμολογία (στα 5 — ή 💩 αν δεν άξιζε ούτε 1)</label><div class="star-picker" id="starPicker"><span class="star-btn" data-val="1" onclick="setRating(1)">★</span><span class="star-btn" data-val="2" onclick="setRating(2)">★</span><span class="star-btn" data-val="3" onclick="setRating(3)">★</span><span class="star-btn" data-val="4" onclick="setRating(4)">★</span><span class="star-btn" data-val="5" onclick="setRating(5)">★</span><button type="button" class="zero-rating-btn" id="zeroRatingBtn" onclick="setRating(-1)">💩 0/5</button></div></div>
+      <div class="form-group"><label>Link Παράστασης (π.χ. σελίδα στο more.com)</label><div class="title-row"><input type="url" id="fLink" placeholder="https://www.more.com/gr-el/tickets/theatre/..." /><button type="button" class="btn-more" onclick="fetchPosterFromLink('show')">✨ Αφίσα</button></div></div>
+      <div class="form-group"><div class="label-row"><label>Σχόλια / Εντυπώσεις</label><button type="button" class="btn-clear-note" onclick="clearCommentOnly()">🧹 Διαγραφή μόνο σχολίου</button></div><textarea id="fNotes" rows="3" placeholder="Τι μας άρεσε, ποιος έπαιζε τέλεια..."></textarea></div>
+      <div class="form-group"><label>Ορατότητα στην παρέα</label><div class="privacy-toggle" onclick="toggleVisibility()"><div><div class="privacy-toggle-text" id="visTitle">👁️ Ορατό στην παρέα</div><div class="privacy-toggle-sub" id="visSub">Θα το βλέπουν και οι υπόλοιπες στο «Είδαμε»</div></div><span class="privacy-pill" id="visPill">Δημόσιο</span></div></div>
+      <div class="form-actions"><button type="button" class="btn-danger" id="btnDelete" onclick="deleteShow()" style="display:none;">🗑️ Διαγραφή</button><button type="button" class="btn-primary" id="btnSaveShow" onclick="saveShow()">💾 Αποθήκευση</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="upcomingModal">
+    <div class="modal-content">
+      <div class="modal-header"><h2 id="upModalTitle">Νέο στα Προσεχώς</h2><button type="button" class="close-btn" onclick="closeUpcomingModal()">&times;</button></div>
+      <input type="hidden" id="upId" />
+      <div class="form-group"><label>Τίτλος Παράστασης</label><div class="title-row"><input type="text" id="uTitle" placeholder="π.χ. Άμλετ" /><button type="button" class="btn-more" onclick="searchMoreCom('uTitle')">🔍 more.com</button></div></div>
+      <div class="form-group"><label>Κατάσταση</label><select id="uStatus" onchange="toggleUpcomingFields()"><option value="booked">🎟️ Έχουμε Εισιτήρια</option><option value="wishlist">👀 Στα Υπ' Όψιν (Wishlist)</option></select></div>
+      <div id="bookedFields">
+        <div class="form-group"><label>Ημερομηνία Παράστασης</label><input type="date" id="uDate" /></div>
+        <div class="form-group"><label>Ώρα (προαιρετικό)</label><input type="time" id="uTime" /></div>
+        <div class="form-group"><label>Σημειώσεις Εισιτηρίων / Θέσεις (προαιρετικό)</label><input type="text" id="uSeats" placeholder="π.χ. Σειρά Δ, Θέσεις 5-8 • Έκλεισε η Αϊσέα" /></div>
+        <div class="form-group"><label>Culturiares (Ποιες θα πάνε)</label><div class="chips-container" id="upCompanionChips"></div><div class="add-companion-row"><input type="text" id="newUpCompanionInput" placeholder="Προσθήκη ονόματος (π.χ. Μαρία)" /><button type="button" class="btn-secondary" onclick="addNewUpCompanion()">+ Προσθήκη</button></div></div>
+      </div>
+      <div class="form-group"><label>Αφίσα (Φωτογραφία ή Link εικόνας)</label><input type="file" id="uPosterFile" accept="image/*" onchange="handlePosterUpload(event, 'upcoming')" style="margin-bottom:6px; font-size:0.85rem;" /><input type="url" id="uPosterUrl" oninput="previewPosterUrl('upcoming')" placeholder="Ή επικόλληση URL αφίσας (https://...)" /><img id="uPosterPreview" class="poster-preview" alt="Προεπισκόπηση" /></div>
+      <div class="form-group"><label>Θέατρο / Σκηνή</label><input type="text" id="uTheatre" list="theatreList" placeholder="π.χ. Θέατρο Τέχνης" /></div>
+      <div class="form-group"><label>Σκηνοθέτης</label><input type="text" id="uDirector" list="directorList" placeholder="προαιρετικό" /></div>
+      <div class="form-group"><label>Είδος Θεάτρου</label><div class="genre-dropdown"><button type="button" class="genre-dropdown-btn" onclick="toggleGenreDropdown('upcoming')"><span class="label-text placeholder" id="upGenreBtnText">Επιλογή ειδών...</span><span>▾</span></button><div class="genre-dropdown-menu" id="upGenreDropdownMenu"></div></div></div>
+      <div class="form-group"><label>Link Παράστασης / Σύνοψης (π.χ. more.com)</label><div class="title-row"><input type="url" id="uLink" placeholder="https://www.more.com/..." /><button type="button" class="btn-more" onclick="fetchPosterFromLink('upcoming')">✨ Αφίσα</button></div></div>
+      <div class="form-actions"><button type="button" class="btn-danger" id="btnDeleteUpcoming" onclick="deleteUpcoming()" style="display:none;">🗑️ Διαγραφή</button><button type="button" class="btn-primary" id="btnSaveUpcoming" onclick="saveUpcoming()">💾 Αποθήκευση</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="statDetailModal"><div class="modal-content"><div class="modal-header"><h2 id="statDetailTitle">Παραστάσεις</h2><button type="button" class="close-btn" onclick="closeStatDetailModal()">&times;</button></div><div id="statDetailList"></div></div></div>
+  <div class="modal-backdrop" id="identityModal">
+    <div class="modal-content">
+      <div class="modal-header"><h2>🎭 Ποια Culturiara είσαι;</h2><button type="button" class="close-btn" onclick="closeIdentityModal()">&times;</button></div>
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0; line-height:1.45;">Διάλεξε ή γράψε το όνομά σου ώστε οι κριτικές σου να φαίνονται στην παρέα, ενώ τα <strong>Στατιστικά</strong> και το <strong>Wrapped</strong> να μετράνε μόνο τα δικά σου.</p>
+      <div class="preset-names" id="existingMembersChips"></div>
+      <div class="form-group"><label>Το όνομά σου</label><input type="text" id="identityInput" placeholder="π.χ. Αϊσέα" /></div>
+      <div class="form-actions"><button type="button" class="btn-primary" onclick="saveIdentity()">✅ Επιβεβαίωση</button></div>
+      <div class="logout-row"><button type="button" class="btn-logout-link" onclick="handleGroupLogout()">Κλείδωμα / Αποσύνδεση από την παρέα</button></div>
+    </div>
+  </div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+    const GROUP_EMAIL = 'theculturiares@app.local';
+    const GROUP_MEMBERS = ['Αϊσέα', 'Ιωάννα', 'Μαρία', 'Χριστίνα'];
+    const ADMIN_NAME = 'Αϊσέα';
+    const REACTION_EMOJIS = ['😂', '❤️', '👏', '😭', '🤦'];
+    const THEATRE_GENRES = ['Δράμα', 'Κοινωνικό', 'Κωμωδία', 'Μαύρη Κωμωδία', 'Σάτιρα', 'Τραγωδία', 'Αρχαίο Δράμα', 'Θρίλερ', 'Μυστήριο', 'Ψυχολογικό Δράμα', 'Μονόλογος', 'Μιούζικαλ', 'Stand-up Comedy', 'Ψυχολογία', 'Αυτοβελτίωση', 'Σύγχρονο ελληνικό', 'Δραματοποιημένη Λογοτεχνία', 'Πειραματικό', 'Άλλο'];
+    const firebaseConfig = { apiKey: "AIzaSyDk84BgmFIcrQqDi7IWQw5QHb6eUnKHz0w", authDomain: "the-culturiares.firebaseapp.com", projectId: "the-culturiares", storageBucket: "the-culturiares.firebasestorage.app", messagingSenderId: "182401501381", appId: "1:182401501381:web:7209bc2b85bcc87c06c8ac" };
+    let db = null, auth = null, unsubShows = null, unsubUpcoming = null;
+    try { firebase.initializeApp(firebaseConfig); auth = firebase.auth(); auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {}); db = firebase.firestore(); db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) { console.warn('Firebase init fallback to local:', e); }
+    const STORAGE_KEY = 'koultouriares_shows_v1', CLOUD_CACHE_KEY = 'koultouriares_cloud_cache_v1', UPCOMING_CACHE_KEY = 'koultouriares_upcoming_cache_v1', COMPANIONS_KEY = 'koultouriares_companions_v1', OWNER_KEY = 'koultouriares_owner_v1', USER_NAME_KEY = 'koultouriares_user_name_v1', AUTH_FLAG_KEY = 'koultouriares_authed_v1';
+    let currentUser = '', localShows = [], cloudShows = [], upcomingShows = [], savedCompanions = ['Σόλο', ...GROUP_MEMBERS], selectedMemberFilter = 'ALL', currentView = 'shows', longPressTargetId = null, longPressTimer = null, authCheckTimer = null, isSavingShow = false, isSavingUpcoming = false;
+    try { currentUser = localStorage.getItem(USER_NAME_KEY) || ''; const rawLocal = localStorage.getItem(STORAGE_KEY); if (rawLocal) localShows = JSON.parse(rawLocal); const rawCloud = localStorage.getItem(CLOUD_CACHE_KEY); if (rawCloud) cloudShows = JSON.parse(rawCloud); const rawUp = localStorage.getItem(UPCOMING_CACHE_KEY); if (rawUp) upcomingShows = JSON.parse(rawUp); const rawComp = localStorage.getItem(COMPANIONS_KEY); if (rawComp) savedCompanions = [...new Set([...JSON.parse(rawComp), 'Σόλο', ...GROUP_MEMBERS])]; } catch (e) { localShows = []; cloudShows = []; upcomingShows = []; savedCompanions = ['Σόλο', ...GROUP_MEMBERS]; }
+    let currentRating = 0, selectedCompanions = [], selectedUpCompanions = [], selectedGenres = [], selectedUpGenres = [], currentPosterBase64 = '', currentUpcomingPosterBase64 = '', currentIsPublic = true;
+    document.addEventListener('click', () => hideLongPressPicker());
+    function setAuthFlag(val) { try { val ? localStorage.setItem(AUTH_FLAG_KEY, '1') : localStorage.removeItem(AUTH_FLAG_KEY); } catch (e) {} }
+    function hasAuthFlag() { try { return localStorage.getItem(AUTH_FLAG_KEY) === '1'; } catch (e) { return false; } }
+    function setAuthScreenVisible(visible) { document.getElementById('authScreen')?.classList.toggle('visible', Boolean(visible)); }
+    function createSnowflakes() { const container = document.getElementById('snowContainer'); if (!container || container.childElementCount > 0) return; const chars = ['❄', '❅', '•']; for (let i = 0; i < 24; i++) { const flake = document.createElement('div'); flake.className = 'snowflake'; flake.textContent = chars[i % chars.length]; flake.style.left = Math.random() * 100 + 'vw'; flake.style.fontSize = (9 + Math.random() * 10) + 'px'; flake.style.animationDuration = (9 + Math.random() * 12) + 's'; flake.style.animationDelay = (-Math.random() * 14) + 's'; container.appendChild(flake); } }
+    async function fetchPosterFromLink(target) { const linkEl = document.getElementById(target === 'upcoming' ? 'uLink' : 'fLink'); const url = linkEl ? linkEl.value.trim() : ''; if (!url) { alert('Βάλε πρώτα το link της παράστασης!'); return; } try { const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`); const html = await res.text(); const match = html.match(/property=["']og:image["'][^>]*content=["']([^"']+)["']/i) || html.match(/content=["']([^"']+)["'][^>]*property=["']og:image["']/i); if (match && match[1]) { const imgUrl = match[1].replace(/&amp;/g, '&'); if (target === 'upcoming') { document.getElementById('uPosterUrl').value = imgUrl; currentUpcomingPosterBase64 = imgUrl; updateUpcomingPosterPreview(imgUrl); } else { document.getElementById('fPosterUrl').value = imgUrl; currentPosterBase64 = imgUrl; updatePosterPreview(imgUrl); } alert('Βρέθηκε και μπήκε η αφίσα!'); } else alert('Δεν βρέθηκε αυτόματα αφίσα σε αυτό το link.'); } catch (e) { alert('Δεν ήταν δυνατή η αυτόματη ανάγνωση αφίσας.'); } }
+    async function handleGroupLogin(e) { e.preventDefault(); if (!auth) return; const pwd = document.getElementById('authPasswordInput').value, btn = document.getElementById('authSubmitBtn'), errEl = document.getElementById('authError'); errEl.textContent = ''; btn.disabled = true; btn.textContent = 'Έλεγχος...'; try { await auth.signInWithEmailAndPassword(GROUP_EMAIL, pwd); setAuthFlag(true); document.getElementById('authPasswordInput').value = ''; } catch (err) { setAuthFlag(false); errEl.textContent = (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') ? 'Λάθος κωδικός παρέας.' : 'Σφάλμα σύνδεσης.'; } finally { btn.disabled = false; btn.textContent = 'Είσοδος'; } }
+    async function handleGroupLogout() { if (!auth || !confirm('Να κλειδωθεί η εφαρμογή σε αυτή τη συσκευή;')) return; clearTimeout(authCheckTimer); setAuthFlag(false); stopCloudListeners(); closeIdentityModal(); await auth.signOut(); setAuthScreenVisible(true); }
+    function stripDiacritics(str) { return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function norm(str) { return stripDiacritics(str).trim().toLowerCase().replace(/\s+/g, ' '); }
+    function normTitle(str) { return norm(str); }
+    function canonicalLabel(str) { const cleaned = String(str || '').trim().replace(/\s+/g, ' '); const k = norm(cleaned); if (k === 'αισεα') return 'Αϊσέα'; if (k === 'ιωαννα') return 'Ιωάννα'; if (k === 'μαρια') return 'Μαρία'; if (k === 'χριστινα') return 'Χριστίνα'; return cleaned; }
+    function isAdmin() { return norm(currentUser) === norm(ADMIN_NAME); }
+    function isMine(show) { return !currentUser || !show.author || norm(show.author) === norm(currentUser); }
+    function getGenresArray(item) { if (Array.isArray(item.genres) && item.genres.length) return item.genres; if (item.genre && typeof item.genre === 'string' && item.genre.trim()) return item.genre.split(',').map(s => s.trim()).filter(Boolean); return []; }
+    function isRated(show) { return typeof show.rating === 'number' && (show.rating > 0 || show.rating === -1); }
+    function getNumericRating(show) { return show.rating === -1 ? 0 : (show.rating > 0 ? show.rating : 0); }
+    function formatRatingBadge(rating) { return rating === -1 ? '💩 0/5' : (rating > 0 ? '★'.repeat(rating) + '☆'.repeat(5 - rating) : ''); }
+    function getMyShows() { const myPublic = cloudShows.filter(s => isMine(s)); const myPrivate = localShows.filter(s => s.isPrivate === true); const cloudIds = new Set(cloudShows.map(s => s.id)); const unmigrated = localShows.filter(s => !s.isPrivate && !cloudIds.has(s.id)); return [...myPublic, ...myPrivate, ...unmigrated]; }
+    function getFeedShows() { const myPrivate = localShows.filter(s => s.isPrivate === true).map(s => ({ ...s, author: s.author || currentUser || 'Εγώ' })); const cloudIds = new Set(cloudShows.map(s => s.id)); const unmigrated = localShows.filter(s => !s.isPrivate && !cloudIds.has(s.id)).map(s => ({ ...s, author: s.author || currentUser || 'Εγώ' })); return [...cloudShows, ...myPrivate, ...unmigrated]; }
+    function saveLocalState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(localShows)); localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudShows)); localStorage.setItem(UPCOMING_CACHE_KEY, JSON.stringify(upcomingShows)); localStorage.setItem(COMPANIONS_KEY, JSON.stringify(savedCompanions)); } catch (e) {} populateYearFilters(); updateDatalists(); checkMigrationBanner(); checkCleanupBanner(); }
+    function stopCloudListeners() { if (unsubShows) { unsubShows(); unsubShows = null; } if (unsubUpcoming) { unsubUpcoming(); unsubUpcoming = null; } setSyncStatus(false); }
+    function startCloudListeners() { if (!db) return; stopCloudListeners(); unsubShows = db.collection('shows').onSnapshot(snap => { const arr = []; snap.forEach(doc => arr.push({ id: doc.id, ...doc.data() })); cloudShows = arr; try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudShows)); } catch (e) {} setSyncStatus(true); populateYearFilters(); updateDatalists(); checkMigrationBanner(); checkCleanupBanner(); renderMemberPills(); renderShows(); if (currentView === 'stats') renderStats(); if (currentView === 'wrapped') generateWrapped(); }, () => setSyncStatus(false)); unsubUpcoming = db.collection('upcoming').onSnapshot(snap => { const arr = []; snap.forEach(doc => arr.push({ id: doc.id, ...doc.data() })); upcomingShows = arr; try { localStorage.setItem(UPCOMING_CACHE_KEY, JSON.stringify(upcomingShows)); } catch (e) {} renderUpcoming(); }); }
+    function setSyncStatus(online) { document.getElementById('syncDot')?.classList.toggle('offline', !online); }
+    function findCleanupTargets() { const toDelete = [], seenKeys = new Set(); const sorted = [...cloudShows].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); for (const s of sorted) { const authorNorm = norm(s.author); if (authorNorm === norm('Ιωάννα') && !(s.notes && s.notes.trim()) && !isRated(s) && !(s.companions && s.companions.length)) { toDelete.push(s.id); continue; } const dupKey = `${authorNorm}||${normTitle(s.title)}||${norm(s.notes)}||${s.rating || 0}`; if (seenKeys.has(dupKey)) toDelete.push(s.id); else seenKeys.add(dupKey); } return toDelete; }
+    function checkCleanupBanner() { const banner = document.getElementById('cleanupBanner'); if (!banner) return; const targets = findCleanupTargets(); if (targets.length > 0 && db && isAdmin()) { document.getElementById('cleanupText').innerHTML = `Βρέθηκαν <strong>${targets.length}</strong> διπλές / κενές καταχωρήσεις στο cloud.`; banner.classList.add('show'); } else banner.classList.remove('show'); }
+    async function cleanupDuplicatesAndEmpty() { if (!db) return; const targets = findCleanupTargets(); if (!targets.length || !confirm(`Θα διαγραφούν ${targets.length} διπλές / κενές καταχωρήσεις. Συνέχεια;`)) return; for (const id of targets) await db.collection('shows').doc(String(id)).delete(); cloudShows = cloudShows.filter(s => !targets.includes(s.id)); saveLocalState(); renderMemberPills(); renderShows(); }
+    function checkMigrationBanner() { const banner = document.getElementById('migrationBanner'); if (!banner) return; const cloudIds = new Set(cloudShows.map(s => s.id)); const unmigrated = localShows.filter(s => !s.isPrivate && !cloudIds.has(s.id)); if (unmigrated.length > 0 && db) { document.getElementById('migrationText').innerHTML = `Έχεις <strong>${unmigrated.length}</strong> τοπικές παραστάσεις. Ανέβασέ τες στο cloud!`; banner.classList.add('show'); } else banner.classList.remove('show'); }
+    async function migrateLocalToCloud() { if (!db) return; if (!currentUser) { openIdentityModal(); return; } const cloudIds = new Set(cloudShows.map(s => s.id)); const unmigrated = localShows.filter(s => !s.isPrivate && !cloudIds.has(s.id)); for (const s of unmigrated) await db.collection('shows').doc(String(s.id)).set({ ...s, author: currentUser, isPrivate: false, updatedAt: Date.now() }); localShows = localShows.filter(s => s.isPrivate === true); saveLocalState(); }
+    function openIdentityModal() { const chipsEl = document.getElementById('existingMembersChips'), known = new Set(GROUP_MEMBERS); cloudShows.forEach(s => { if (s.author) known.add(canonicalLabel(s.author)); }); if (currentUser) known.add(canonicalLabel(currentUser)); chipsEl.innerHTML = Array.from(known).map(name => `<div class="chip ${norm(name) === norm(currentUser) ? 'selected' : ''}" onclick="selectPresetIdentity('${escapeHtml(name)}')">${escapeHtml(name)}${norm(name) === norm(ADMIN_NAME) ? ' 👑' : ''}</div>`).join(''); document.getElementById('identityInput').value = currentUser || ''; document.getElementById('identityModal').classList.add('open'); }
+    function closeIdentityModal() { document.getElementById('identityModal').classList.remove('open'); }
+    function selectPresetIdentity(name) { document.getElementById('identityInput').value = name; saveIdentity(); }
+    function saveIdentity() { const val = document.getElementById('identityInput').value.trim(); if (!val) return; currentUser = val; try { localStorage.setItem(USER_NAME_KEY, currentUser); } catch (e) {} updateUserBadge(); closeIdentityModal(); renderMemberPills(); renderShows(); renderUpcoming(); }
+    function updateUserBadge() { const btn = document.getElementById('userBadgeBtn'); if (btn) btn.textContent = currentUser ? `${isAdmin() ? '👑' : '👤'} ${currentUser}` : '👤 Ποια είσαι;'; }
+    function onOwnerInput(val) { try { localStorage.setItem(OWNER_KEY, val); } catch (e) {} generateWrapped(); }
+    function switchView(viewName, btn) { currentView = viewName; document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); document.getElementById('view-' + viewName)?.classList.add('active'); btn?.classList.add('active'); const addBtn = document.getElementById('btnAddTop'); if (addBtn) addBtn.textContent = viewName === 'upcoming' ? '+ Προσεχώς' : '+ Νέα'; if (viewName === 'shows') renderShows(); if (viewName === 'upcoming') renderUpcoming(); if (viewName === 'stats') renderStats(); if (viewName === 'wrapped') generateWrapped(); }
+    function handleTopAddClick() { currentView === 'upcoming' ? openUpcomingModal() : openModal(); }
+    function populateYearFilters() { const all = getFeedShows(), years = new Set([new Date().getFullYear().toString()]); all.forEach(s => { if (s.date) years.add(s.date.slice(0, 4)); }); const sortedYears = Array.from(years).sort((a, b) => b - a); const yf = document.getElementById('yearFilter'); if (yf) { const cur = yf.value; yf.innerHTML = '<option value="ALL">Όλα τα έτη</option>' + sortedYears.map(y => `<option value="${y}">${y}</option>`).join(''); if (sortedYears.includes(cur)) yf.value = cur; } const wy = document.getElementById('wrappedYear'); if (wy) { const cur = wy.value; wy.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join(''); if (sortedYears.includes(cur)) wy.value = cur; } }
+    function updateDatalists() { const all = [...getFeedShows(), ...upcomingShows]; const tl = document.getElementById('theatreList'), dl = document.getElementById('directorList'); if (tl) tl.innerHTML = [...new Set(all.map(s => s.theatre).filter(Boolean))].map(t => `<option value="${escapeHtml(t)}">`).join(''); if (dl) dl.innerHTML = [...new Set(all.map(s => s.director).filter(Boolean))].map(d => `<option value="${escapeHtml(d)}">`).join(''); }
+    function renderMemberPills() { const container = document.getElementById('memberPills'); if (!container) return; const others = new Set(); cloudShows.forEach(s => { if (s.author && norm(s.author) !== norm(currentUser)) others.add(canonicalLabel(s.author)); }); const pills = [{ key: 'ALL', label: 'Όλες' }, { key: 'ME', label: 'Εγώ' }, ...Array.from(others).sort().map(n => ({ key: n, label: n }))]; container.innerHTML = pills.map(p => `<button type="button" class="member-pill ${selectedMemberFilter === p.key ? 'active' : ''}" onclick="setMemberFilter('${escapeHtml(p.key)}')">${escapeHtml(p.label)}</button>`).join(''); }
+    function setMemberFilter(key) { selectedMemberFilter = key; renderMemberPills(); renderShows(); }
+    function hideLongPressPicker() { document.getElementById('longpressPicker')?.classList.remove('open'); longPressTargetId = null; }
+    function showLongPressPicker(event, entryId) { event.preventDefault(); event.stopPropagation(); longPressTargetId = entryId; const picker = document.getElementById('longpressPicker'); if (!picker) return; picker.innerHTML = REACTION_EMOJIS.map(emoji => `<button type="button" onclick="applyLongPressReaction('${emoji}')">${emoji}</button>`).join(''); const clientX = event.touches?.[0]?.clientX ?? event.clientX ?? 120; const clientY = event.touches?.[0]?.clientY ?? event.clientY ?? 200; picker.style.left = Math.min(window.innerWidth - 220, Math.max(12, clientX - 95)) + 'px'; picker.style.top = Math.max(12, clientY - 64) + 'px'; picker.classList.add('open'); }
+    function startLongPress(event, entryId) { if (event.button && event.button !== 0) return; clearTimeout(longPressTimer); longPressTimer = setTimeout(() => showLongPressPicker(event, entryId), 460); }
+    function cancelLongPress() { clearTimeout(longPressTimer); }
+    async function applyLongPressReaction(emoji) { const entryId = longPressTargetId; hideLongPressPicker(); if (!entryId) return; if (!currentUser) { openIdentityModal(); return; } const s = cloudShows.find(x => x.id === entryId); if (!s || !db) return; const reactions = JSON.parse(JSON.stringify(s.reactions || {})); let users = Array.isArray(reactions[emoji]) ? reactions[emoji] : []; const idx = users.findIndex(u => norm(u) === norm(currentUser)); if (idx !== -1) users.splice(idx, 1); else users.push(canonicalLabel(currentUser)); if (users.length > 0) reactions[emoji] = users; else delete reactions[emoji]; s.reactions = reactions; renderShows(); try { await db.collection('shows').doc(String(entryId)).update({ reactions }); } catch (e) {} }
+    function toggleReactionWho(event, whoId) { event.stopPropagation(); document.getElementById(whoId)?.classList.toggle('open'); }
+    function renderReactionsBadges(entry) { if (entry.isPrivate) return ''; const reactions = entry.reactions || {}; const entries = REACTION_EMOJIS.filter(e => Array.isArray(reactions[e]) && reactions[e].length > 0); const triggerBtn = `<button type="button" class="reaction-trigger-btn" title="Αντίδραση" onclick="showLongPressPicker(event, '${escapeHtml(entry.id)}')">☺</button>`; if (!entries.length) return `<div class="reactions-row">${triggerBtn}</div>`; const badges = entries.map((emoji, i) => { const users = reactions[emoji]; const iReacted = currentUser && users.some(u => norm(u) === norm(currentUser)); return `<button type="button" class="reaction-badge ${iReacted ? 'active' : ''}" onclick="toggleReactionWho(event, 'rwho-${entry.id}-${i}')">${emoji} ${users.length}</button>`; }).join(''); const whoLines = entries.map((emoji, i) => `<div class="reaction-who" id="rwho-${entry.id}-${i}" onclick="event.stopPropagation()">${emoji}: ${escapeHtml(reactions[emoji].join(', '))}</div>`).join(''); return `<div class="reactions-row">${badges}${triggerBtn}</div>${whoLines}`; }
+    function toggleCompReveal(event, elId) { event.stopPropagation(); document.getElementById(elId)?.classList.toggle('open'); }
+    function renderShows() {
+      const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim(), year = document.getElementById('yearFilter')?.value || 'ALL', sortMode = document.getElementById('sortFilter')?.value || 'RECENT';
+      const myCount = getMyShows().length, counterEl = document.getElementById('totalCounter'); if (counterEl) counterEl.textContent = `${myCount} ${myCount === 1 ? 'παράσταση' : 'παραστάσεις'} μου`;
+      let sourceShows = getFeedShows();
+      if (selectedMemberFilter === 'ME') sourceShows = sourceShows.filter(s => isMine(s)); else if (selectedMemberFilter !== 'ALL') sourceShows = sourceShows.filter(s => norm(s.author) === norm(selectedMemberFilter));
+      const filtered = sourceShows.filter(s => { if (year !== 'ALL' && (!s.date || !s.date.startsWith(year))) return false; if (!query) return true; return `${s.title} ${s.theatre} ${s.director} ${getGenresArray(s).join(' ')} ${s.author || ''} ${(s.companions || []).join(' ')} ${s.notes}`.toLowerCase().includes(query); });
+      const container = document.getElementById('showsList'); if (!container) return;
+      if (!filtered.length) { container.innerHTML = `<div class="empty-state"><div class="emoji">🎭</div><div>Δεν βρέθηκαν παραστάσεις.</div></div>`; return; }
+      if (selectedMemberFilter === 'ALL') {
+        const groupsMap = new Map();
+        filtered.forEach(s => { const key = normTitle(s.title); if (!groupsMap.has(key)) groupsMap.set(key, { title: s.title, theatre: s.theatre, director: s.director, genres: getGenresArray(s), poster: s.poster, latestDate: s.date || '', entries: [] }); const g = groupsMap.get(key); if (!g.theatre && s.theatre) g.theatre = s.theatre; if (!g.director && s.director) g.director = s.director; const sg = getGenresArray(s); if (sg.length) g.genres = [...new Set([...g.genres, ...sg])]; if (!g.poster && s.poster) g.poster = s.poster; if ((s.date || '') > g.latestDate) g.latestDate = s.date || ''; g.entries.push(s); });
+        const groups = Array.from(groupsMap.values());
+        groups.forEach(g => { const rated = g.entries.filter(e => isRated(e)); g.avgRating = rated.length ? rated.reduce((a, b) => a + getNumericRating(b), 0) / rated.length : -99; });
+        if (sortMode === 'TOP') groups.sort((a, b) => b.avgRating - a.avgRating || b.latestDate.localeCompare(a.latestDate)); else if (sortMode === 'LOW') groups.sort((a, b) => (a.avgRating === -99 ? 99 : a.avgRating) - (b.avgRating === -99 ? 99 : b.avgRating) || b.latestDate.localeCompare(a.latestDate)); else groups.sort((a, b) => (b.latestDate || '').localeCompare(a.latestDate || ''));
+        let html = '', lastDateLabel = '';
+        groups.forEach(g => {
+          const dateLabel = g.latestDate ? formatDateGreek(g.latestDate) : 'Χωρίς ημερομηνία παράστασης'; if (sortMode === 'RECENT' && dateLabel !== lastDateLabel) { html += `<div class="date-header"><span>${dateLabel}</span></div>`; lastDateLabel = dateLabel; }
+          const posterHtml = g.poster ? `<img src="${g.poster}" class="show-poster" alt="" />` : `<div class="show-poster">🎭</div>`;
+          const metaText = [g.theatre, g.director].filter(Boolean).join(' • ') || '—'; const genresHtml = g.genres.length ? `<div class="genre-tags">${g.genres.slice(0, 4).map(x => `<span class="genre-tag">${escapeHtml(x)}</span>`).join('')}</div>` : '';
+          const myEntry = g.entries.find(e => isMine(e)), sourceEntry = myEntry || g.entries[0];
+          const linesHtml = g.entries.map(e => { const authorLabel = escapeHtml(e.author || currentUser || 'Μέλος'); const stars = formatRatingBadge(e.rating); const hasComp = e.companions && e.companions.length; const compId = `comp-${e.id}`; const compBtn = hasComp ? `<button type="button" class="comp-toggle-btn" title="Δες παρέα" onclick="toggleCompReveal(event, '${escapeHtml(compId)}')">👥</button>` : ''; const compBox = hasComp ? `<div class="comp-reveal" id="${escapeHtml(compId)}" onclick="event.stopPropagation()">Παρέα: ${escapeHtml(e.companions.join(', '))}</div>` : ''; return `<div class="comment-line" oncontextmenu="showLongPressPicker(event, '${escapeHtml(e.id)}')" ontouchstart="startLongPress(event, '${escapeHtml(e.id)}')" ontouchend="cancelLongPress()" ontouchmove="cancelLongPress()" onmousedown="startLongPress(event, '${escapeHtml(e.id)}')" onmouseup="cancelLongPress()" onmouseleave="cancelLongPress()"><div class="comment-top"><span class="comment-author ${isMine(e) ? 'mine' : ''}">${authorLabel}${e.isPrivate ? ' 🔒' : ''} ${compBtn}</span>${stars ? `<span class="comment-rating">${stars}</span>` : ''}</div>${compBox}${e.notes ? `<div class="comment-text">${escapeHtml(e.notes)}</div>` : ''}${renderReactionsBadges(e)}</div>`; }).join('');
+          const avgBadge = g.avgRating >= 0 ? `<div class="avg-badge">Μ.Ο. ${g.avgRating.toFixed(1)} ★</div>` : '';
+          html += `<div class="show-card">${posterHtml}<div class="show-info"><div class="show-title-row"><div class="show-title">${escapeHtml(g.title || 'Χωρίς τίτλο')}</div></div><div class="show-meta">${escapeHtml(metaText)}</div>${genresHtml}<div class="comments-box" onclick="event.stopPropagation()">${linesHtml}</div></div><div class="show-right">${avgBadge}${!myEntry ? `<button type="button" class="btn-copy-me" onclick="event.stopPropagation(); copyShowToMine('${escapeHtml(sourceEntry.id)}')">➕ Και εγώ</button>` : ''}</div></div>`;
+        });
+        container.innerHTML = html; return;
+      }
+      if (sortMode === 'TOP') filtered.sort((a, b) => (isRated(b) ? getNumericRating(b) : -99) - (isRated(a) ? getNumericRating(a) : -99) || (b.date || '').localeCompare(a.date || '')); else if (sortMode === 'LOW') filtered.sort((a, b) => (isRated(a) ? getNumericRating(a) : 99) - (isRated(b) ? getNumericRating(b) : 99) || (b.date || '').localeCompare(a.date || '')); else filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      let html = '', lastDateLabel = '';
+      filtered.forEach(s => { const dateLabel = s.date ? formatDateGreek(s.date) : 'Χωρίς ημερομηνία παράστασης'; if (sortMode === 'RECENT' && dateLabel !== lastDateLabel) { html += `<div class="date-header"><span>${dateLabel}</span></div>`; lastDateLabel = dateLabel; } const posterHtml = s.poster ? `<img src="${s.poster}" class="show-poster" alt="" />` : `<div class="show-poster">🎭</div>`; const metaText = [s.theatre, s.director].filter(Boolean).join(' • ') || '—'; const sg = getGenresArray(s); const genresHtml = sg.length ? `<div class="genre-tags">${sg.slice(0, 4).map(x => `<span class="genre-tag">${escapeHtml(x)}</span>`).join('')}</div>` : ''; const hasComp = s.companions && s.companions.length; const compId = `comp-single-${s.id}`; const compBtn = hasComp ? `<button type="button" class="comp-toggle-btn" title="Δες παρέα" onclick="toggleCompReveal(event, '${escapeHtml(compId)}')">👥</button>` : ''; const compBox = hasComp ? `<div class="comp-reveal" id="${escapeHtml(compId)}" onclick="event.stopPropagation()">Παρέα: ${escapeHtml(s.companions.join(', '))}</div>` : ''; const starsText = formatRatingBadge(s.rating), mine = isMine(s); const myAlreadyHas = getMyShows().some(ms => normTitle(ms.title) === normTitle(s.title)); html += `<div class="show-card ${mine ? 'editable' : ''}" ${mine ? `onclick="openModal('${escapeHtml(s.id)}')"` : ''}>${posterHtml}<div class="show-info"><div class="show-title-row"><div class="show-title">${escapeHtml(s.title || 'Χωρίς τίτλο')}</div>${compBtn}${s.isPrivate ? '<span class="private-badge">🔒 Ιδιωτικό</span>' : ''}</div><div class="show-meta">${escapeHtml(metaText)}</div>${genresHtml}${compBox}${s.notes ? `<div class="comments-box" onclick="event.stopPropagation()"><div class="comment-text">${escapeHtml(s.notes)}</div>${renderReactionsBadges(s)}</div>` : ''}</div><div class="show-right">${starsText ? `<div class="stars-badge">${starsText}</div>` : ''}${mine ? '<span class="chevron">›</span>' : (!myAlreadyHas ? `<button type="button" class="btn-copy-me" onclick="event.stopPropagation(); copyShowToMine('${escapeHtml(s.id)}')">➕ Και εγώ</button>` : '')}</div></div>`; });
+      container.innerHTML = html;
+    }
+    function copyShowToMine(sourceId) { if (!currentUser) { openIdentityModal(); return; } const s = getFeedShows().find(x => x.id === sourceId); if (!s) return; openModal(); document.getElementById('fTitle').value = s.title || ''; document.getElementById('fDate').value = s.date || ''; document.getElementById('fTheatre').value = s.theatre || ''; document.getElementById('fDirector').value = s.director || ''; document.getElementById('fLink').value = s.link || ''; document.getElementById('fNotes').value = ''; selectedGenres = getGenresArray(s); renderGenreDropdown('show'); currentRating = 0; const compSet = new Set(); if (s.author && norm(s.author) !== norm(currentUser)) compSet.add(s.author.trim()); (s.companions || []).forEach(c => { if (norm(c) !== norm(currentUser) && norm(c) !== 'σολο') compSet.add(c); }); selectedCompanions = Array.from(compSet); currentPosterBase64 = s.poster || ''; document.getElementById('fPosterUrl').value = (s.poster && s.poster.startsWith('http')) ? s.poster : ''; updatePosterPreview(s.poster || ''); renderStarPicker(); renderCompanionChips(); }
+    function renderUpcoming() { const container = document.getElementById('upcomingList'); if (!container) return; const booked = upcomingShows.filter(u => u.status === 'booked').sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99')); const wishlist = upcomingShows.filter(u => u.status !== 'booked').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); if (!booked.length && !wishlist.length) { container.innerHTML = `<div class="empty-state"><div class="emoji">📅</div><div>Δεν έχετε προσθέσει ακόμα παραστάσεις στα Προσεχώς.</div></div>`; return; } let html = ''; if (booked.length) html += `<div class="upcoming-section-title"><span>🎟️ Έχουμε Εισιτήρια</span><span>${booked.length}</span></div>` + booked.map(u => renderUpcomingCard(u)).join(''); if (wishlist.length) html += `<div class="upcoming-section-title"><span>👀 Στα Υπ' Όψιν</span><span>${wishlist.length}</span></div>` + wishlist.map(u => renderUpcomingCard(u)).join(''); container.innerHTML = html; }
+    function renderUpcomingCard(u) {
       const posterInner = u.poster ? `<img src="${u.poster}" class="show-poster" alt="" />` : `<div class="show-poster">🎟️</div>`;
       const posterHtml = u.link ? `<a href="${escapeHtml(u.link)}" target="_blank" rel="noopener noreferrer" class="poster-link-wrap">${posterInner}<span class="poster-link-hint">🔗</span></a>` : posterInner;
       const metaText = [u.theatre, u.director].filter(Boolean).join(' • '); const ug = getGenresArray(u);
@@ -39,7 +444,7 @@ function renderUpcomingCard(u) {
     function renderCompanionChips() { document.getElementById('companionChips').innerHTML = savedCompanions.map(name => `<div class="chip ${selectedCompanions.includes(name) ? 'selected' : ''}" onclick="toggleCompanion('${escapeHtml(name)}')">${escapeHtml(name)}</div>`).join(''); }
     function toggleCompanion(name) { if (selectedCompanions.includes(name)) selectedCompanions = selectedCompanions.filter(n => n !== name); else if (norm(name) === 'σολο') selectedCompanions = ['Σόλο']; else selectedCompanions = [...selectedCompanions.filter(n => norm(n) !== 'σολο'), name]; renderCompanionChips(); }
     function addNewCompanion() { const input = document.getElementById('newCompanionInput'), name = input.value.trim(); if (!name) return; if (!savedCompanions.includes(name)) savedCompanions.push(name); selectedCompanions = [...selectedCompanions.filter(n => norm(n) !== 'σολο'), name]; input.value = ''; renderCompanionChips(); }
-    function searchMoreCom(inputId) { const q = (document.getElementById(inputId || 'fTitle')?.value || '').trim(); window.open(q ? `[https://www.more.com/gr-el/tickets/theatre/?q=$](https://www.more.com/gr-el/tickets/theatre/?q=$){encodeURIComponent(q)}` : `[https://www.more.com/gr-el/tickets/theatre/](https://www.more.com/gr-el/tickets/theatre/)`, '_blank'); }
+    function searchMoreCom(inputId) { const q = (document.getElementById(inputId || 'fTitle')?.value || '').trim(); window.open(q ? `https://www.more.com/gr-el/tickets/theatre/?q=${encodeURIComponent(q)}` : `https://www.more.com/gr-el/tickets/theatre/`, '_blank'); }
     function handlePosterUpload(event, target) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = e => { const img = new Image(); img.onload = () => { const canvas = document.createElement('canvas'), scale = Math.min(1, 360 / img.width); canvas.width = img.width * scale; canvas.height = img.height * scale; canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); const dataUrl = canvas.toDataURL('image/jpeg', 0.82); if (target === 'upcoming') { currentUpcomingPosterBase64 = dataUrl; document.getElementById('uPosterUrl').value = ''; updateUpcomingPosterPreview(dataUrl); } else { currentPosterBase64 = dataUrl; document.getElementById('fPosterUrl').value = ''; updatePosterPreview(dataUrl); } }; img.src = e.target.result; }; reader.readAsDataURL(file); }
     function previewPosterUrl(target) { if (target === 'upcoming') { const u = document.getElementById('uPosterUrl').value.trim(); currentUpcomingPosterBase64 = u; updateUpcomingPosterPreview(u); } else { const u = document.getElementById('fPosterUrl').value.trim(); currentPosterBase64 = u; updatePosterPreview(u); } }
     function updatePosterPreview(src) { const p = document.getElementById('posterPreview'); p.src = src || ''; p.style.display = src ? 'block' : 'none'; }
@@ -53,7 +458,7 @@ function renderUpcomingCard(u) {
     function roundRect(ctx, x, y, w, h, r, fill) { roundRectPath(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); }
     function roundRectPath(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
     function loadSingleImg(src, useCors) { return new Promise((res, rej) => { const img = new Image(); if (useCors) img.crossOrigin = 'anonymous'; img.onload = () => res(img); img.onerror = rej; img.src = src; }); }
-    async function loadImgSafe(src) { if (src.startsWith('data:')) return loadSingleImg(src, false); try { return await loadSingleImg(src, true); } catch (e) { return loadSingleImg(`[https://images.weserv.nl/?url=$](https://images.weserv.nl/?url=$){encodeURIComponent(src.replace(/^https?:\/\//,''))}&w=600&output=jpg`, true); } }
+    async function loadImgSafe(src) { if (src.startsWith('data:')) return loadSingleImg(src, false); try { return await loadSingleImg(src, true); } catch (e) { return loadSingleImg(`https://images.weserv.nl/?url=${encodeURIComponent(src.replace(/^https?:\/\//,''))}&w=600&output=jpg`, true); } }
     function downloadWrapped() { const canvas = document.getElementById('wrappedCanvas'), year = document.getElementById('wrappedYear').value, filename = `The_Culturiares_${year}.png`; canvas.toBlob(async blob => { if (!blob) return; const file = new File([blob], filename, { type: 'image/png' }); if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: `The Culturiares ${year}` }); return; } catch (e) {} } const a = document.createElement('a'); a.download = filename; a.href = URL.createObjectURL(blob); a.click(); }, 'image/png'); }
     function exportData() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ shows: getMyShows(), savedCompanions }, null, 2)], { type: 'application/json' })); a.download = `the_culturiares_backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
     function importData(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = e => { try { const data = JSON.parse(e.target.result); if (Array.isArray(data.shows)) { const ids = new Set(localShows.map(s => s.id)); data.shows.forEach(s => { if (!ids.has(s.id)) localShows.push(s); }); } if (Array.isArray(data.savedCompanions)) savedCompanions = [...new Set([...savedCompanions, ...data.savedCompanions])]; saveLocalState(); renderShows(); renderStats(); } catch (err) { alert('Μη έγκυρο αρχείο backup.'); } }; reader.readAsText(file); }
